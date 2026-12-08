@@ -543,7 +543,7 @@ impl Engine {
 
     /// Run a slice of `ticks` device ticks.
     pub(super) fn run(&mut self, shared: &Shared, ticks: u64, tuning: Tuning) {
-        if core::mem::take(&mut shared.state.lock().hw_reset) {
+        if ::core::mem::take(&mut shared.state.lock().hw_reset) {
             if shared.log.is_some() {
                 let busy = self.cores.iter().filter(|c| !c.idle()).count();
                 shared.note(&format!("sgx: soft reset ({busy} busy cores dropped)\n"));
@@ -551,11 +551,11 @@ impl Engine {
             // The attribute stores survive: a warm restart skips reloading
             // the secondary attributes (`EVENTS.md` §2) \[G\].
             let mut fresh = Engine {
-                diag: core::mem::take(&mut self.diag),
+                diag: ::core::mem::take(&mut self.diag),
                 ..Engine::default()
             };
             for (new, old) in fresh.cores.iter_mut().zip(&mut self.cores) {
-                new.sa = core::mem::take(&mut old.sa);
+                new.sa = ::core::mem::take(&mut old.sa);
                 new.persist = old.persist;
             }
             *self = fresh;
@@ -664,7 +664,7 @@ impl Engine {
                 task.usse.retired
             ));
         }
-        let emits = core::mem::take(&mut ctx.emits);
+        let emits = ::core::mem::take(&mut ctx.emits);
         *irq |= ctx.irq;
         c.sa.copy_from_slice(&task.usse.secondary);
         // [G] Every EMIT-started program runs on core 0: the slave's EMITs
@@ -770,7 +770,7 @@ impl Engine {
             Ok(()) => pds.run(&mut ctx, PDS_BUDGET),
             Err(stop) => stop,
         };
-        let (tasks, lost) = (core::mem::take(&mut ctx.tasks), ctx.lost);
+        let (tasks, lost) = (::core::mem::take(&mut ctx.tasks), ctx.lost);
         c.persist[0].copy_from_slice(&pds.ds[0][pds::PERSISTENT..]);
         c.persist[1].copy_from_slice(&pds.ds[1][pds::PERSISTENT..]);
         let counter = if launch.ir == [IR0_TIMER, 0, 0] {

@@ -54,8 +54,8 @@
 //! Loads complete synchronously, so the data-return counters (`DRC`) and the
 //! fences that wait on them (`IDF`, `WDF`) have nothing to wait for.
 
+use ::core::fmt::{self, Write as _};
 use alloc::string::String;
-use core::fmt::{self, Write as _};
 
 use crate::core::error::BusError;
 use crate::core::space::MemResult;

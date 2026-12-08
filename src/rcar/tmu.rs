@@ -81,10 +81,10 @@
 //! One level output per channel, `irq0`–`irq2`, high while `UNF && UNIE`: the
 //! `TUNI0`–`TUNI2` requests, which an R-Car routes to three GIC SPIs.
 
+use ::core::fmt;
 use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::sync::Arc;
-use core::fmt;
 
 use crate::core::device::{Device, DeviceClass, RealizeCtx, ResetKind};
 use crate::core::error::{BusError, Error, Result};
@@ -234,7 +234,7 @@ impl Regs {
 
     /// Every channel's interrupt level.
     fn levels(&self) -> [bool; CHANNELS] {
-        core::array::from_fn(|n| {
+        ::core::array::from_fn(|n| {
             let tcr = self.ch[n].tcr;
             tcr & TCR_UNF != 0 && tcr & TCR_UNIE != 0
         })

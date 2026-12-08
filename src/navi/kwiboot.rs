@@ -78,7 +78,7 @@ use alloc::vec::Vec;
 use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
 use crate::core::error::{Error, Result};
 use crate::core::props::{Media, Props, ValueKind};
-use core::sync::atomic::{AtomicBool, Ordering};
+use ::core::sync::atomic::{AtomicBool, Ordering};
 
 use crate::core::error::BusError;
 use crate::core::space::{

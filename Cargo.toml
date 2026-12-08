@@ -1,0 +1,138 @@
+[package]
+name          = "rsemu-dev-rcar"
+version       = "0.1.0"
+edition       = "2024"
+# The floor rsemu holds to (its Cargo.toml says why); CI builds on it.
+rust-version  = "1.91"
+authors       = ["Karpeles Lab Inc."]
+license       = "MIT"
+description   = "Renesas R-Car SoC, PowerVR SGX and the Alphard navigation board for the rsemu emulator"
+repository    = "https://github.com/rsemu/rsemu-dev-rcar"
+homepage      = "https://github.com/rsemu/rsemu"
+readme        = "README.md"
+keywords      = ["emulator", "emulation", "no_std"]
+categories    = ["emulators", "no-std"]
+# What ships is what a dependent compiles: `src/` and the files it
+# `include_str!`s. Tests, docs, scripts and CI stay in the repository, and so
+# do the in-tree unit-test files, which only `cfg(test)` declares.
+exclude = [
+    "/.github",
+    "/docs",
+    "/scripts",
+    "/tests",
+    "/fuzz",
+    "/benches",
+    "/CLAUDE.md",
+    "/release-plz.toml",
+    "/CHANGELOG.md",
+    "/src/**/tests.rs",
+    "/src/**/tests/",
+    "/src/**/tests_*.rs",
+    "/src/**/*tests.rs",
+    "/src/**/conformance.rs",
+    "/machines/tests",
+]
+
+[dependencies]
+rsemu-core = { version = "0.1", default-features = false }
+rsemu-bus = { version = "0.1", default-features = false }
+rsemu-cpu-sh4a = { version = "0.1", default-features = false, optional = true }
+rsemu-cpu-arm = { version = "0.1", default-features = false, optional = true }
+rsemu-dev-platform = { version = "0.1", default-features = false, optional = true }
+rsemu-dev-storage = { version = "0.1", default-features = false }
+rsemu-dev-periph = { version = "0.1", default-features = false, optional = true }
+
+[features]
+# `std` is a default feature, as in rsemu: `--no-default-features` is the
+# `no_std` build. A dependent names exactly the components it wants; every
+# component feature has the same name as in rsemu, and a name that belongs to
+# another rsemu crate is forwarded to it (docs/split/design.md §3).
+default = ["std"]
+
+# `cpu-sh4a`'s `cpu-sh4a`, forwarded: the code here names it.
+cpu-sh4a = ["rsemu-cpu-sh4a", "rsemu-cpu-sh4a/cpu-sh4a"]
+
+# The Toyota Alphard navigation unit's board-level peers (src/dev/navi): today
+# `navi.psc`, the base board MCU's power-supply-control protocol peer on a UART
+# link -- the ACK/NAK packet protocol the kernel uses to switch the SD slot's
+# supply, among much else. Learnt from the unit's own kernel image, read as
+# data. `no_std + alloc`, no dependencies beyond the UART link.
+dev-navi = ["rsemu-bus/bus-uart", "rsemu-bus/bus-spi"]
+
+# Renesas SH-4A/R-Car on-chip peripherals (src/dev/rcar), the blocks Renesas
+# carried from the SH-4A into R-Car with the same register map: `rcar.scif`, the
+# SCIF serial port with 16-byte FIFOs and, as `variant = "hscif"`, the HSCIF
+# with 128-byte FIFOs, on the character-device seam (`host::chardev`) with real
+# back pressure and the manual's read-1-write-0 status flags; and `rcar.tmu`,
+# one TMU unit of three 32-bit down-counters on the prescaled peripheral clock,
+# lazily advanced on its own clock domain so TCNT is arithmetic and an
+# underflow interrupt lands on the tick it is due on; and `rcar.du`, the R-Car
+# Display Unit — its register file, the guest-programmed H/V timing, up to
+# eight planes (RGB565, ARGB1555, ARGB8888, XRGB8888) composed from guest
+# memory over a background colour, a frame counter and vblank interrupt on its
+# dot-clock domain, and a host adapter (`host::display::rcar`) so the picture
+# reaches `--screenshot` (with `display-png`) and `--vnc`; and `rcar.sdhi`, the
+# SD host interface -- command engine, response registers, a one-block buffer
+# behind SD_BUF0, write-zero-to-clear status and DMA request lines -- driving a
+# `sd.card` through a named socket, which is why this feature pulls
+# `dev-sd-card`. Reusable classes, not
+# a board: an R-Car H1 (R8A7779) machine file places them. Written from the
+# Renesas SH7780 Hardware Manual (SCIF §25, TMU §22), the R-Car SCIF/HSCIF and
+# DU chapters, and a black-box trace of a real DU driver's register writes.
+# `no_std + alloc`, no `unsafe`, no dependencies.
+dev-rcar = ["rsemu-dev-storage/dev-sd-card", "rsemu-bus/bus-uart", "rsemu-bus/bus-spi", "rsemu-bus/bus-i2c", "rsemu-core/dev-medium"]
+
+# A PowerVR SGX stand-in (src/dev/sgx, `pvr.sgx`): the register block and
+# the GPU firmware's side of the host driver's start-up and command
+# handshake, so the driver initialises and its kernel commands complete. No
+# rendering. Also the USSE2 shader-engine ISA (`dev::sgx::usse`: decoder,
+# disassembler, interpreter), not yet wired into the device. `no_std + alloc`,
+# no dependencies.
+dev-sgx = []
+
+# The `alphard-navi` board (machines/alphard-navi.machine): the Aisin navigation
+# computer in a Toyota Alphard, a Renesas R-Car Gen1 (Cortex-A9 MPCore) board.
+# Its NOR dump boots U-Boot, Linux 2.6.35 and a CramFS recovery root on the
+# modelled parts -- the ARMv7-A core with VFP, the A9 private region and GICv1,
+# the L2C-310, the AMD-command-set NOR, the TMUs, a SCIF and the Display Unit --
+# with every other register block a labelled storage placeholder. What runs and
+# what does not is in docs/platforms/alphard-navi.md. Adds no dependencies.
+machine-alphard-navi = ["rsemu-cpu-arm", "rsemu-cpu-arm/cpu-arm-aprofile-vfp", "cpu-sh4a", "rsemu-dev-periph", "rsemu-dev-periph/dev-ak77xx", "rsemu-dev-periph/dev-bu21023", "rsemu-dev-periph/dev-rx8581", "dev-navi", "rsemu-dev-periph/dev-i2c-regfile", "rsemu-dev-platform", "rsemu-dev-platform/dev-linux-printk", "dev-sgx", "rsemu-dev-platform/dev-watchdog-pin", "rsemu-dev-platform/dev-arm-mpcore", "rsemu-dev-platform/dev-arm-l2c310", "rsemu-dev-storage/dev-flash-cfi", "dev-rcar", "rsemu-bus/bus-i2c", "rsemu-bus/bus-spi", "rsemu-bus/bus-uart", "rsemu-cpu-arm/cpu-arm-aprofile", "rsemu-dev-platform/dev-arm", "rsemu-core/dev-fdt", "rsemu-core/dev-medium", "rsemu-dev-storage/dev-sd-card"]
+
+# Pulls in `std`. Without it the crate is `no_std + alloc`, which CI builds on
+# every commit — the emulation core must never depend on `std` (ROADMAP.md §0).
+std = ["rsemu-bus/std", "rsemu-core/std", "rsemu-cpu-arm?/std", "rsemu-cpu-sh4a?/std", "rsemu-dev-periph?/std", "rsemu-dev-platform?/std", "rsemu-dev-storage/std"]
+
+# The optional dependency on `rsemu-cpu-arm`, turned on by the features that need it.
+rsemu-cpu-arm = ["dep:rsemu-cpu-arm"]
+
+# The optional dependency on `rsemu-cpu-sh4a`, turned on by the features that need it.
+rsemu-cpu-sh4a = ["dep:rsemu-cpu-sh4a"]
+
+# The optional dependency on `rsemu-dev-periph`, turned on by the features that need it.
+rsemu-dev-periph = ["dep:rsemu-dev-periph"]
+
+# The optional dependency on `rsemu-dev-platform`, turned on by the features that need it.
+rsemu-dev-platform = ["dep:rsemu-dev-platform"]
+
+[lints.rust]
+# Scoped `#[allow(unsafe_code)]` only in the subsystems rsemu's CLAUDE.md lists.
+unsafe_code       = "deny"
+missing_docs      = "warn"
+unreachable_pub   = "warn"
+
+[lints.clippy]
+# Guest arithmetic wraps by definition, so the intent is spelled out at every
+# site rather than inherited from the build profile.
+arithmetic_side_effects = "allow"
+
+# See rsemu's Cargo.toml: full DWARF makes the test binaries enormous.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]

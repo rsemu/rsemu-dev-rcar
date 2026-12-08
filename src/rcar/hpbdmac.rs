@@ -96,12 +96,12 @@
 //! chapter was not available; every behaviour above is one the traced driver
 //! depends on, and anything it does not use is stored and inert.
 
+use ::core::fmt;
 use alloc::boxed::Box;
 use alloc::collections::{BTreeMap, VecDeque};
 use alloc::string::{String, ToString};
 use alloc::sync::{Arc, Weak};
 use alloc::vec::Vec;
-use core::fmt;
 
 use crate::core::device::{Device, DeviceClass, RealizeCtx, ResetKind, SinkPin};
 use crate::core::error::{BusError, Error, Result};

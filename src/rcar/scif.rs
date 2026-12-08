@@ -147,11 +147,11 @@
 //! enables `ERI`/`BRI` on its own. The transmit-end interrupt some later SCIF
 //! flavours add (`TEIE`) is not modelled.
 
+use ::core::fmt;
 use alloc::boxed::Box;
 use alloc::collections::VecDeque;
 use alloc::string::{String, ToString};
 use alloc::sync::Arc;
-use core::fmt;
 
 use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
 use crate::core::error::{BusError, Error, Result};

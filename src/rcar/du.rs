@@ -120,13 +120,13 @@
 //! * Byte order is little-endian with no `PnSWAPR` handling: the traced driver
 //!   never writes `PnSWAPR`.
 
+use ::core::fmt;
 use alloc::boxed::Box;
 use alloc::collections::BTreeMap;
 use alloc::string::String;
 use alloc::sync::{Arc, Weak};
 use alloc::vec;
 use alloc::vec::Vec;
-use core::fmt;
 
 use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
 use crate::core::error::{BusError, Error, Result};
@@ -608,7 +608,7 @@ impl Shared {
 /// Mix `src` over `dst` by `alpha` out of 255, rounding.
 fn blend(dst: [u8; 3], src: [u8; 3], alpha: u8) -> [u8; 3] {
     let a = u32::from(alpha);
-    core::array::from_fn(|i| {
+    ::core::array::from_fn(|i| {
         ((u32::from(src[i]) * a + u32::from(dst[i]) * (255 - a) + 127) / 255) as u8
     })
 }

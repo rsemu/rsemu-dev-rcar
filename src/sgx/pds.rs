@@ -39,8 +39,8 @@
 //! instruction — match bits, mnemonic, operand encodings, execution class —
 //! and [`decode`], [`disassemble`] and [`Pds::step`] all walk it.
 
+use ::core::fmt::{self, Write as _};
 use alloc::string::String;
-use core::fmt::{self, Write as _};
 
 use crate::core::error::BusError;
 use crate::core::space::MemResult;

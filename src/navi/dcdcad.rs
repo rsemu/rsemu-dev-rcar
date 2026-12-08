@@ -28,11 +28,11 @@
 //! comes back. What the channels measure is not known from that; each reading
 //! is a property, mid-scale unless set.
 
+use ::core::fmt;
 use alloc::boxed::Box;
 use alloc::collections::VecDeque;
 use alloc::string::{String, ToString};
 use alloc::sync::Arc;
-use core::fmt;
 
 use crate::bus::spi::{ChipSelect, Format, SpiBus, SpiSlave, buses};
 use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};

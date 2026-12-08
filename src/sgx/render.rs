@@ -495,7 +495,7 @@ impl Bus<'_> {
         let lanes: [u32; 4] = match tex.surface.bytes {
             // [G] A one-channel texel feeds every lane.
             1 => [v; 4],
-            _ => core::array::from_fn(|k| v >> (8 * k) & 0xff),
+            _ => ::core::array::from_fn(|k| v >> (8 * k) & 0xff),
         };
         let lane = |k: usize| f16_unorm(lanes[k] as f32 / 255.0);
         self.attr(lane(0) | lane(1) << 16);
@@ -599,7 +599,7 @@ impl Renderer<'_> {
             super::pds::Stop::Halt { .. } => None,
             stop => Some(Fault::Pds { at, stop }),
         };
-        for w0 in core::mem::take(&mut bus.tasks) {
+        for w0 in ::core::mem::take(&mut bus.tasks) {
             let base = self.code_bases[(w0 & 0xf) as usize];
             let mut u = Box::new(Usse::new(base, w0 >> 4 & 0xf_ffff));
             u.primary = bus.primary;
@@ -669,7 +669,7 @@ impl StateBlock {
             k += 2;
         }
         let viewport =
-            (hdr & 0x200 != 0).then(|| core::array::from_fn(|j| f32::from_bits(w[k + j])));
+            (hdr & 0x200 != 0).then(|| ::core::array::from_fn(|j| f32::from_bits(w[k + j])));
         Some(StateBlock {
             pixel_pds,
             viewport,
@@ -1071,7 +1071,7 @@ impl Renderer<'_> {
         r.scene = scenes.0.remove(&key).unwrap_or_default();
         r.walk(stream, w, h);
         if !end {
-            let scene = core::mem::take(&mut r.scene);
+            let scene = ::core::mem::take(&mut r.scene);
             if scene.prims.len() <= MAX_BINNED {
                 scenes.0.insert(key, scene);
             }
@@ -1243,7 +1243,7 @@ impl Renderer<'_> {
     /// The 3D render: every binned triangle, in submission order, shaded
     /// into `tile` with the secondary attributes it was binned under.
     fn shade(&mut self, tile: &mut [u32], w: usize, h: usize) {
-        let scene = core::mem::take(&mut self.scene);
+        let scene = ::core::mem::take(&mut self.scene);
         let clip = Rect {
             x0: 0,
             y0: 0,
@@ -1266,7 +1266,7 @@ impl Renderer<'_> {
                     ppds,
                     prows,
                     [0; 3],
-                    Kind::Pixel(core::array::from_fn(|k| fr.attrs[k])),
+                    Kind::Pixel(::core::array::from_fn(|k| fr.attrs[k])),
                     &mut o,
                 );
                 if first {

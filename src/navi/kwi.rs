@@ -362,8 +362,8 @@ pub fn crc32(bytes: &[u8]) -> u32 {
     !c
 }
 
-impl core::fmt::Display for Member {
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+impl ::core::fmt::Display for Member {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         write!(
             f,
             "{} ({:#x} bytes at {:#x})",

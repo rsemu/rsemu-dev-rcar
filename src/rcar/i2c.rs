@@ -57,10 +57,10 @@
 //! clear reading its fixed masks only make sense under. The bus protocol is
 //! UM10204's, through [`crate::bus::i2c`].
 
+use ::core::fmt;
 use alloc::boxed::Box;
 use alloc::string::{String, ToString};
 use alloc::sync::Arc;
-use core::fmt;
 
 use crate::bus::i2c::{Ack, Address, Direction, I2cBus, Transaction, buses};
 use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};

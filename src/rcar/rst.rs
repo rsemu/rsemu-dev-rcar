@@ -106,7 +106,7 @@ impl Shared {
     fn drive(&self) {
         let held: [bool; SECONDARIES] = {
             let s = self.state.lock();
-            core::array::from_fn(|i| s.held(i + 1))
+            ::core::array::from_fn(|i| s.held(i + 1))
         };
         let outs = self.holds.lock().clone();
         for (out, held) in outs.iter().zip(held) {

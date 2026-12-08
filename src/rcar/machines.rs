@@ -17,7 +17,7 @@ pub static ALPHARD_NAVI: CatalogEntry = CatalogEntry {
     name: "alphard-navi",
     summary: "Toyota Alphard nav computer: R-Car Gen1 Cortex-A9, U-Boot + Linux 2.6.35 from NOR",
     media: &["flash", "kwi"],
-    source: include_str!("../../../machines/alphard-navi.machine"),
+    source: include_str!("../../machines/alphard-navi.machine"),
 };
 
 /// Add this family's boards, chip templates and built-in images to `c`, and

@@ -62,12 +62,12 @@
 //! path), and the owner's own notes on it. No Panasonic documentation exists
 //! publicly for this MCU's firmware.
 
+use ::core::fmt;
 use alloc::boxed::Box;
 use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::sync::Arc;
 use alloc::vec::Vec;
-use core::fmt;
 
 use crate::bus::uart::{Side, links};
 use crate::core::device::{

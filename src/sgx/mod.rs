@@ -321,7 +321,7 @@ impl Shared {
     /// The sixteen USE code bases, as GPU addresses (`(reg & 0x3ff_ffff) << 6`).
     fn code_bases(&self) -> [u32; 16] {
         let s = self.state.lock();
-        core::array::from_fn(|i| (s.reg(0xa0c + 4 * i as u64) & 0x03ff_ffff) << 6)
+        ::core::array::from_fn(|i| (s.reg(0xa0c + 4 * i as u64) & 0x03ff_ffff) << 6)
     }
 
     fn note(&self, text: &str) {
@@ -527,7 +527,7 @@ impl Shared {
                             render::render_transfer(&app, cmd, code_bases)
                         } else {
                             let end = gpu.read(cmd + 0x1c).unwrap_or(0) & TA_SCENE_END != 0;
-                            let mut scenes = core::mem::take(&mut *self.scenes.lock());
+                            let mut scenes = ::core::mem::take(&mut *self.scenes.lock());
                             let done = render::render_ta(&app, cmd, code_bases, &mut scenes, end);
                             *self.scenes.lock() = scenes;
                             done
