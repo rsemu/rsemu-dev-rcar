@@ -37,7 +37,7 @@ exclude = [
 rsemu-core = { version = "0.2", default-features = false }
 rsemu-bus = { version = "0.2", default-features = false }
 rsemu-cpu-sh4a = { version = "0.2", default-features = false, optional = true }
-rsemu-cpu-arm = { version = "0.2", default-features = false, optional = true }
+rsemu-cpu-arm = { version = "0.3", default-features = false, optional = true }
 rsemu-dev-platform = { version = "0.2", default-features = false, optional = true }
 rsemu-dev-storage = { version = "0.2", default-features = false }
 rsemu-dev-periph = { version = "0.2", default-features = false, optional = true }
