@@ -14,12 +14,27 @@ Everything below was reverse-engineered from:
   `kwifs.out`, `pmng`, `smng`;
 * the HC59 and HC60 `HD14/EXE/<model>/LOADING.KWI` map-SD images.
 
-**It is model-generic.** Every structure here is byte-identical in layout
-between HC59 and HC60 — only the per-model payload (sizes, checksums, the
-`%ID%` string) differs. The 11 models (`HC02 HC11 HC59 HC60 HD70 HD72 HE38
-HF06 HF93 HH40 HJ66`) are the same system built for different head units, and
-the resident NOR half selects among them by one variable. So one loader boots
-them all; HC60 needs no HC60-specific NOR.
+## Image provenance and what applies to HC60
+
+For [rsemu/rsemu#41](https://github.com/rsemu/rsemu/issues/41), the
+maintainer confirmed how the HC59 image was obtained. They bought a used
+unit sold for parts on Yahoo! Auctions, removed the NOR flash from the
+board and read it in a standalone programmer. The dump is proprietary and
+is absent from this repository.
+
+The HC59 recovery CramFS at NOR offset `0x340000` contains
+`/vns/bin/kwifs.out` (ARM EABI5, about 23 KiB, linked to `libfuse.so.2`)
+and `/vns/bin/osloader`. The former exposes KWI members through FUSE.
+The latter prepares OSMEM at `0x60000000` and stages USRCONF for the product
+kernel. The U-Boot identification below comes from the HC59 image's banner.
+We have no corresponding public build reference for EXCIOS M0017.
+
+The HC59 and HC60 comparison covers their map-card KWI files. Both use the
+same structure layouts, with different sizes, checksums and `%ID%` strings.
+The resident loader selects a payload by ID from the same family of models
+(`HC02 HC11 HC59 HC60 HD70 HD72 HE38 HF06 HF93 HH40 HJ66`). You can exercise
+the HC60 handoff in rsemu with the HC60 KWI alone. This comparison leaves
+the exact contents of a physical HC60 NOR unverified.
 
 ## The chain in one line
 
@@ -43,9 +58,8 @@ on-chip SRAM, and U-Boot's warm path boots what is already in memory.
 
 ## NOR layout (the resident half)
 
-8 MiB Spansion S29JL064J at address 0, AMD/CFI command set. The map SD never
-carries any of this; it is factory-resident and only a physical dump obtains
-it.
+8 MiB Spansion S29JL064J at address 0, AMD/CFI command set. The recovery
+files below reside on the board. The map SD supplies the product payload.
 
 | offset | size | contents |
 | --- | --- | --- |
