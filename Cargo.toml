@@ -62,7 +62,7 @@ dev-navi = ["rsemu-bus/bus-uart", "rsemu-bus/bus-spi"]
 # Renesas SH-4A/R-Car on-chip peripherals (src/dev/rcar), the blocks Renesas
 # carried from the SH-4A into R-Car with the same register map: `rcar.scif`, the
 # SCIF serial port with 16-byte FIFOs and, as `variant = "hscif"`, the HSCIF
-# with 128-byte FIFOs, on the character-device seam (`host::chardev`) with real
+# with 128-byte FIFOs, on the character-device seam (`rsemu_core::host::chardev`) with real
 # back pressure and the manual's read-1-write-0 status flags; and `rcar.tmu`,
 # one TMU unit of three 32-bit down-counters on the prescaled peripheral clock,
 # lazily advanced on its own clock domain so TCNT is arithmetic and an
@@ -70,7 +70,7 @@ dev-navi = ["rsemu-bus/bus-uart", "rsemu-bus/bus-spi"]
 # Display Unit — its register file, the guest-programmed H/V timing, up to
 # eight planes (RGB565, ARGB1555, ARGB8888, XRGB8888) composed from guest
 # memory over a background colour, a frame counter and vblank interrupt on its
-# dot-clock domain, and a host adapter (`host::display::rcar`) so the picture
+# dot-clock domain, and a host adapter (`rsemu_dev_rcar::rcar::display`) so the picture
 # reaches `--screenshot` (with `display-png`) and `--vnc`; and `rcar.sdhi`, the
 # SD host interface -- command engine, response registers, a one-block buffer
 # behind SD_BUF0, write-zero-to-clear status and DMA request lines -- driving a
@@ -85,7 +85,7 @@ dev-rcar = ["rsemu-dev-storage/dev-sd-card", "rsemu-bus/bus-uart", "rsemu-bus/bu
 # A PowerVR SGX stand-in (src/dev/sgx, `pvr.sgx`): the register block and
 # the GPU firmware's side of the host driver's start-up and command
 # handshake, so the driver initialises and its kernel commands complete. No
-# rendering. Also the USSE2 shader-engine ISA (`dev::sgx::usse`: decoder,
+# rendering. Also the USSE2 shader-engine ISA (`rsemu_dev_rcar::sgx::usse`: decoder,
 # disassembler, interpreter), not yet wired into the device. `no_std + alloc`,
 # no dependencies.
 dev-sgx = []

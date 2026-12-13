@@ -110,17 +110,17 @@ use alloc::string::{String, ToString};
 use alloc::sync::{Arc, Weak};
 use alloc::vec::Vec;
 
-use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
-use crate::core::error::{BusError, Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::space::{
+use rsemu_core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
+use rsemu_core::error::{BusError, Error, Result};
+use rsemu_core::machine::realize::{BindCtx, Instance};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::space::{
     AccessConstraints, AddressSpace, MemAttrs, MemOps, MemResult, Region, RegionRef, RequesterId,
 };
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{LockRank, Mutex};
-use crate::core::value::{Endian, Width};
-use crate::core::wire::{Level, WireSource};
-use crate::machine::realize::{BindCtx, Instance};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{LockRank, Mutex};
+use rsemu_core::value::{Endian, Width};
+use rsemu_core::wire::{Level, WireSource};
 
 /// The class name a machine description writes.
 pub const CLASS_NAME: &str = "pvr.sgx";
@@ -303,7 +303,7 @@ struct Shared {
     requester: Mutex<RequesterId>,
     /// Where every command the firmware side consumes is reported, if
     /// anywhere (`log = "port"`).
-    log: Option<Arc<dyn crate::host::chardev::CharDevice>>,
+    log: Option<Arc<dyn rsemu_core::host::chardev::CharDevice>>,
     /// The hardware mode's knobs; `None` in the stand-in mode.
     hw: Option<hw::Tuning>,
     /// The stand-in draws each TA command before completing it (`render`).
@@ -851,8 +851,8 @@ impl Sgx {
             }
         };
         let log = match log {
-            Some(name) => Some(crate::host::chardev::ports::attach(props, &name)?
-                as Arc<dyn crate::host::chardev::CharDevice>),
+            Some(name) => Some(rsemu_core::host::chardev::ports::attach(props, &name)?
+                as Arc<dyn rsemu_core::host::chardev::CharDevice>),
             None => None,
         };
         Ok(Sgx::build(revision, log, hw, render))
@@ -867,7 +867,7 @@ impl Sgx {
 
     fn build(
         revision: u32,
-        log: Option<Arc<dyn crate::host::chardev::CharDevice>>,
+        log: Option<Arc<dyn rsemu_core::host::chardev::CharDevice>>,
         hw: Option<hw::Tuning>,
         render: bool,
     ) -> Sgx {
@@ -908,7 +908,7 @@ impl Sgx {
 /// # Errors
 ///
 /// If a step is already registered for this class.
-pub fn migrations(migrations: &mut crate::core::state::Migrations) -> Result<()> {
+pub fn migrations(migrations: &mut rsemu_core::state::Migrations) -> Result<()> {
     migrations.register(CLASS_NAME, 2, |r, out| {
         // Registers, the two pending flags, the control block, the three
         // starts, the three kick counts, the reset flag.
@@ -1007,12 +1007,12 @@ impl Device for Sgx {
         true
     }
 
-    fn run(&self, budget: crate::core::sched::Budget) -> crate::core::sched::Consumed {
+    fn run(&self, budget: rsemu_core::sched::Budget) -> rsemu_core::sched::Consumed {
         match self.shared.hw {
             Some(tuning) => self.shared.run_hw(budget.ticks, tuning),
             None => self.shared.run(),
         }
-        crate::core::sched::Consumed::new(budget.ticks)
+        rsemu_core::sched::Consumed::new(budget.ticks)
     }
 
     fn save(&self, w: &mut ChunkWriter<'_>) -> Result<()> {
@@ -1101,14 +1101,14 @@ impl Instance for Sgx {
 }
 
 /// Register the PowerVR SGX with a
-/// [`Catalog`](crate::machine::Catalog), under the family key `dev-sgx`: its
+/// [`Catalog`](rsemu_core::machine::Catalog), under the family key `dev-sgx`: its
 /// classes, bindings, schemas and snapshot migrations (`docs/split/design.md`
 /// §2.1). A second call is a no-op.
 ///
 /// # Errors
 ///
 /// If another family already claimed one of the classes or migration steps.
-pub fn register(c: &mut crate::machine::Catalog) -> crate::core::Result<()> {
+pub fn register(c: &mut rsemu_core::machine::Catalog) -> rsemu_core::Result<()> {
     c.versioned_family("dev-sgx", crate::VERSION, |c| {
         c.add_classes(register_classes, bind, [schema()])?;
         migrations(c.migrations_mut())?;
@@ -1121,7 +1121,7 @@ pub fn register(c: &mut crate::machine::Catalog) -> crate::core::Result<()> {
 /// # Errors
 ///
 /// If something already claimed the name.
-pub fn register_classes(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register_classes(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -1130,14 +1130,14 @@ pub fn register_classes(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the name is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Sgx::new(props)?)))
 }
 
 /// The validator schema.
 #[must_use]
-pub fn schema() -> crate::machine::validate::ClassSchema {
-    use crate::machine::validate::{ClassSchema, PortDir, PropSchema};
+pub fn schema() -> rsemu_core::machine::validate::ClassSchema {
+    use rsemu_core::machine::validate::{ClassSchema, PortDir, PropSchema};
     ClassSchema::new(CLASS_NAME)
         .prop(PropSchema::new("revision", ValueKind::Uint).range(0, 0xff_ffff))
         .prop(PropSchema::new("log", ValueKind::Str))

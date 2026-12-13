@@ -1,5 +1,5 @@
 use super::*;
-use crate::core::space::RamStore;
+use rsemu_core::space::RamStore;
 
 fn board() -> (HpbDmac, Arc<AddressSpace>, Arc<RamStore>) {
     let ram = Arc::new(RamStore::new(0x1_0000));
@@ -15,7 +15,7 @@ fn board() -> (HpbDmac, Arc<AddressSpace>, Arc<RamStore>) {
 
 fn w(d: &HpbDmac, common: bool, off: u64, v: u32) {
     let region = if common { &d.common } else { &d.channels };
-    let crate::core::space::RegionKind::Io(ops) = region.kind() else {
+    let rsemu_core::space::RegionKind::Io(ops) = region.kind() else {
         unreachable!()
     };
     ops.write(off, &v.to_le_bytes(), MemAttrs::DEFAULT).unwrap();
@@ -23,7 +23,7 @@ fn w(d: &HpbDmac, common: bool, off: u64, v: u32) {
 
 fn r(d: &HpbDmac, common: bool, off: u64) -> u32 {
     let region = if common { &d.common } else { &d.channels };
-    let crate::core::space::RegionKind::Io(ops) = region.kind() else {
+    let rsemu_core::space::RegionKind::Io(ops) = region.kind() else {
         unreachable!()
     };
     let mut b = [0u8; 4];
@@ -102,7 +102,7 @@ fn a_finished_channel_shows_in_its_mirror_word() {
     w(&d, false, ch + 0x14, 1);
     w(&d, true, DINTMR0, 1 << 7);
     w(&d, false, ch + DCMDR, 1);
-    let crate::core::space::RegionKind::Io(ops) = d.status.kind() else {
+    let rsemu_core::space::RegionKind::Io(ops) = d.status.kind() else {
         unreachable!()
     };
     let mut b = [0u8; 4];

@@ -1,6 +1,6 @@
 //! The R-Car Display Unit's side of the scanout seam.
 //!
-//! [`RcarScanout`] holds an `Arc<Du>` — [`crate::dev::rcar::du`] — and presents
+//! [`RcarScanout`] holds an `Arc<Du>` — [`crate::rcar::du`] — and presents
 //! it as a [`Scanout`] a host can capture. The DU composes its planes into
 //! RGB888 itself, exactly as `lcd.scanout` hands out RGB888 rows, so there is
 //! no colour conversion here; the surface is simply reshaped to whatever
@@ -8,7 +8,7 @@
 //!
 //! # Getting hold of the unit
 //!
-//! The same seam as [`lcd`](crate::dev::lcd::display) and [`mac`](crate::dev::mac::display), for the same
+//! The same seam as [`lcd`](https://docs.rs/rsemu-dev-display/latest/rsemu_dev_display/lcd/display/) and [`mac`](https://docs.rs/rsemu-dev-mac/latest/rsemu_dev_mac/display/), for the same
 //! reason: a built machine hands back `Arc<dyn Device>` with no way back to
 //! `Arc<Du>`, so [`capture::install`] keeps a handle at construction, and
 //! [`capture::take`] reads the dot clock's exact rational frequency out of the
@@ -17,8 +17,8 @@
 
 use alloc::sync::Arc;
 
-use crate::dev::rcar::du::Du;
-use crate::host::display::{PixelFormat, Scanout, Surface, SurfaceInfo};
+use crate::rcar::du::Du;
+use rsemu_core::host::display::{PixelFormat, Scanout, Surface, SurfaceInfo};
 
 /// A [`Scanout`] over an R-Car DU.
 #[derive(Debug, Clone)]
@@ -87,17 +87,17 @@ pub mod capture {
     use alloc::sync::Arc;
 
     use super::RcarScanout;
-    use crate::core::error::Result;
-    use crate::core::hosts::{Captured, HostKind, HostObjects};
-    use crate::dev::rcar::du::{CLASS_NAME, Du};
-    use crate::machine::{BuildOptions, Machine};
+    use crate::rcar::du::{CLASS_NAME, Du};
+    use rsemu_core::error::Result;
+    use rsemu_core::hosts::{Captured, HostKind, HostObjects};
+    use rsemu_core::machine::{BuildOptions, Machine};
 
     /// Replace `rcar.du`'s constructor in `options` with one that keeps a
     /// handle, leaving every other class alone.
     ///
     /// # Errors
     ///
-    /// [`crate::core::Error::Config`] if something else has already claimed this
+    /// [`rsemu_core::Error::Config`] if something else has already claimed this
     /// build's capture table.
     pub fn install(options: &mut BuildOptions) -> Result<()> {
         let seen: Arc<Captured<Du>> =
@@ -134,22 +134,24 @@ pub mod capture {
     }
 }
 
-/// This adapter's [`DisplayHook`](crate::host::display::DisplayHook): how a
+/// This adapter's [`DisplayHook`](rsemu_core::host::display::DisplayHook): how a
 /// frontend finds the Display Unit's picture without naming the family.
-pub const HOOK: crate::host::display::DisplayHook = crate::host::display::DisplayHook::new(
-    "rcar.du",
-    crate::host::display::DisplayHook::VIDEO,
-    capture::install,
-    take_hook,
-);
+pub const HOOK: rsemu_core::host::display::DisplayHook =
+    rsemu_core::host::display::DisplayHook::new(
+        "rcar.du",
+        rsemu_core::host::display::DisplayHook::VIDEO,
+        capture::install,
+        take_hook,
+    );
 
 /// [`HOOK`]'s `take`: the adapter, boxed.
 fn take_hook(
-    hosts: &crate::core::hosts::HostObjects,
-    machine: &crate::machine::Machine,
-) -> Option<alloc::boxed::Box<dyn crate::host::display::Scanout>> {
-    capture::take(hosts, machine)
-        .map(|s| alloc::boxed::Box::new(s) as alloc::boxed::Box<dyn crate::host::display::Scanout>)
+    hosts: &rsemu_core::hosts::HostObjects,
+    machine: &rsemu_core::machine::Machine,
+) -> Option<alloc::boxed::Box<dyn rsemu_core::host::display::Scanout>> {
+    capture::take(hosts, machine).map(|s| {
+        alloc::boxed::Box::new(s) as alloc::boxed::Box<dyn rsemu_core::host::display::Scanout>
+    })
 }
 
 #[cfg(test)]

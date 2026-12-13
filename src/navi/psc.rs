@@ -69,18 +69,18 @@ use alloc::string::{String, ToString};
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use crate::bus::uart::{Side, links};
-use crate::core::device::{
+use rsemu_bus::uart::{Side, links};
+use rsemu_core::device::{
     Device, DeviceClass, MachineReset, PropertySpec, RealizeCtx, ResetKind, SinkPin,
 };
-use crate::core::error::{Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::sched::{Budget, Consumed};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{AtomicBool, LockRank, Mutex, Ordering};
-use crate::core::wire::{Level, WireId, WireSink};
-use crate::host::chardev::{CharDevice, ports};
-use crate::machine::realize::Instance;
+use rsemu_core::error::{Error, Result};
+use rsemu_core::host::chardev::{CharDevice, ports};
+use rsemu_core::machine::realize::Instance;
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::sched::{Budget, Consumed};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{AtomicBool, LockRank, Mutex, Ordering};
+use rsemu_core::wire::{Level, WireId, WireSink};
 
 /// The class name a machine description writes.
 pub const CLASS_NAME: &str = "navi.psc";
@@ -137,9 +137,9 @@ pub struct Psc {
     line: Arc<dyn CharDevice>,
     /// `line` again, as the link end it is when the machine file built this:
     /// the bytes the SoC has sent and this peer has not yet read are machine
-    /// state, and this chunk is what carries them (`bus::uart`, "Snapshots").
+    /// state, and this chunk is what carries them (`rsemu_bus::uart`, "Snapshots").
     /// `None` for a test's own line.
-    link: Option<Arc<crate::bus::uart::LinkEnd>>,
+    link: Option<Arc<rsemu_bus::uart::LinkEnd>>,
     log: Option<Arc<dyn CharDevice>>,
     version: u8,
     fan: u8,
@@ -437,7 +437,7 @@ impl Psc {
 /// # Errors
 ///
 /// If a step for this class is already registered.
-pub fn migrations(migrations: &mut crate::core::state::Migrations) -> Result<()> {
+pub fn migrations(migrations: &mut rsemu_core::state::Migrations) -> Result<()> {
     migrations.register(CLASS_NAME, 2, |r, out| {
         let body = r.take(r.remaining())?;
         out.extend_from_slice(body);
@@ -551,7 +551,7 @@ impl Device for Psc {
         // What the SoC has sent and this peer has not yet read. `rx` above is
         // the frame being assembled; this is what is still on the wire behind
         // it, and no other chunk holds it.
-        crate::bus::uart::save_in_flight(self.link.as_deref(), w)
+        rsemu_bus::uart::save_in_flight(self.link.as_deref(), w)
     }
 
     fn load(&self, r: &mut ChunkReader<'_>) -> Result<()> {
@@ -565,7 +565,7 @@ impl Device for Psc {
         let frames = r.read_u64()?;
         let cyclic = r.read_bool()?;
         let elapsed = r.read_u64()?;
-        crate::bus::uart::load_in_flight(self.link.as_deref(), r)?;
+        rsemu_bus::uart::load_in_flight(self.link.as_deref(), r)?;
         *self.state.lock() = State {
             rx,
             inputs,
@@ -585,7 +585,7 @@ impl Instance for Psc {}
 /// # Errors
 ///
 /// If something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -594,14 +594,14 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the name is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Psc::new(props)?)))
 }
 
 /// The validator's view of this class.
 #[must_use]
-pub fn schema() -> crate::machine::validate::ClassSchema {
-    use crate::machine::validate::{ClassSchema, PortDir, PropSchema};
+pub fn schema() -> rsemu_core::machine::validate::ClassSchema {
+    use rsemu_core::machine::validate::{ClassSchema, PortDir, PropSchema};
     ClassSchema::new(CLASS_NAME)
         .port(RESET_REQ_PIN, PortDir::In)
         .prop(PropSchema::new("link", ValueKind::Str).required())

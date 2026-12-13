@@ -1,5 +1,5 @@
 use super::*;
-use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
+use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
 
 fn part() -> Part {
     Part::new(2, [0x123, 0x456, 0x789, 0xabc, 0xdef, 0x001, 0x800, 0xfff])

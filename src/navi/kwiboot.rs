@@ -75,17 +75,17 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
-use crate::core::error::{Error, Result};
-use crate::core::props::{Media, Props, ValueKind};
 use ::core::sync::atomic::{AtomicBool, Ordering};
+use rsemu_core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
+use rsemu_core::error::{Error, Result};
+use rsemu_core::props::{Media, Props, ValueKind};
 
-use crate::core::error::BusError;
-use crate::core::space::{
+use rsemu_core::error::BusError;
+use rsemu_core::machine::realize::{BindCtx, Instance};
+use rsemu_core::space::{
     AccessConstraints, AddressSpace, MemAttrs, MemOps, MemResult, Region, RequesterId,
 };
-use crate::core::sync::{LockRank, Mutex};
-use crate::machine::realize::{BindCtx, Instance};
+use rsemu_core::sync::{LockRank, Mutex};
 
 use super::kwi::{Kwi, crc32, word_sum};
 
@@ -639,7 +639,7 @@ impl Instance for KwiBoot {
 /// # Errors
 ///
 /// [`Error::Config`] if something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -648,14 +648,14 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// [`Error::Config`] if the class is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(KwiBoot::new(props)?)))
 }
 
 /// What the validator should know about `navi.kwiboot`.
 #[must_use]
-pub fn schema() -> crate::machine::validate::ClassSchema {
-    use crate::machine::validate::{ClassSchema, PropSchema};
+pub fn schema() -> rsemu_core::machine::validate::ClassSchema {
+    use rsemu_core::machine::validate::{ClassSchema, PropSchema};
     let mut schema = ClassSchema::new(CLASS_NAME);
     for spec in CLASS.properties {
         schema = schema.prop(PropSchema::new(spec.name, spec.kind));

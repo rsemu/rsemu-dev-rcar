@@ -32,8 +32,8 @@
 
 use alloc::vec::Vec;
 
-use crate::core::error::Result;
-use crate::machine::validate::ClassSchema;
+use rsemu_core::error::Result;
+use rsemu_core::machine::validate::ClassSchema;
 
 pub mod can;
 pub mod display;
@@ -71,21 +71,21 @@ pub use tmu::Tmu;
 pub mod machines;
 
 /// Register the R-Car family: its peripherals, the SGX and the navigation board with a
-/// [`Catalog`](crate::machine::Catalog), under the family key `dev-rcar`: its
+/// [`Catalog`](rsemu_core::machine::Catalog), under the family key `dev-rcar`: its
 /// classes, bindings, schemas and snapshot migrations (`docs/split/design.md`
 /// §2.1). A second call is a no-op.
 ///
 /// # Errors
 ///
 /// If another family already claimed one of the classes or migration steps.
-pub fn register(c: &mut crate::machine::Catalog) -> crate::core::Result<()> {
+pub fn register(c: &mut rsemu_core::machine::Catalog) -> rsemu_core::Result<()> {
     c.versioned_family("dev-rcar", crate::VERSION, |c| {
         c.add_classes(register_classes, bind, schemas())?;
         scif::migrations(c.migrations_mut())?;
         #[cfg(feature = "dev-sgx")]
-        crate::dev::sgx::register(c)?;
+        crate::sgx::register(c)?;
         #[cfg(feature = "dev-navi")]
-        crate::dev::navi::register(c)?;
+        crate::navi::register(c)?;
         c.add_display_hook(display::HOOK);
         machines::register(c)?;
         Ok(())
@@ -97,7 +97,7 @@ pub fn register(c: &mut crate::machine::Catalog) -> crate::core::Result<()> {
 /// # Errors
 ///
 /// If something already claimed one of the names.
-pub fn register_classes(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register_classes(registry: &mut rsemu_core::Registry) -> Result<()> {
     can::register(registry)?;
     gpio::register(registry)?;
     hpbdmac::register(registry)?;
@@ -120,7 +120,7 @@ pub fn register_classes(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If one of the names is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     can::bind(bindings)?;
     gpio::bind(bindings)?;
     hpbdmac::bind(bindings)?;

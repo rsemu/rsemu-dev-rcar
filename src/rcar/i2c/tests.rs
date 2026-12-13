@@ -1,6 +1,6 @@
 use super::*;
-use crate::bus::i2c::I2cSlave;
-use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
+use rsemu_bus::i2c::I2cSlave;
+use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
 
 /// A target at 0x50: a byte register file with an auto-incrementing
 /// pointer, the first byte of a write setting it.

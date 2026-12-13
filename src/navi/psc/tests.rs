@@ -1,14 +1,14 @@
 use super::*;
-use crate::bus::uart::UartLink;
+use rsemu_bus::uart::UartLink;
 
-fn peer() -> (Psc, Arc<crate::bus::uart::LinkEnd>) {
+fn peer() -> (Psc, Arc<rsemu_bus::uart::LinkEnd>) {
     let link = Arc::new(UartLink::new());
     let host = link.end(Side::A);
     let psc = Psc::with_line(link.end(Side::B), None, 0x42, 40, [1, 2, 3, 4, 5]);
     (psc, host)
 }
 
-fn exchange(psc: &Psc, host: &crate::bus::uart::LinkEnd, bytes: &[u8]) -> Vec<u8> {
+fn exchange(psc: &Psc, host: &rsemu_bus::uart::LinkEnd, bytes: &[u8]) -> Vec<u8> {
     host.write(bytes);
     psc.pump();
     let mut out = Vec::new();
@@ -76,7 +76,7 @@ fn portw_writes_the_output_image() {
 #[test]
 fn after_start_stat_arrives_every_cycle_until_the_next_sync() {
     let (psc, host) = peer();
-    let drain = |host: &crate::bus::uart::LinkEnd| {
+    let drain = |host: &rsemu_bus::uart::LinkEnd| {
         let mut buf = [0u8; 64];
         let mut out = Vec::new();
         loop {
@@ -101,12 +101,12 @@ fn after_start_stat_arrives_every_cycle_until_the_next_sync() {
 
 #[test]
 fn a_snapshot_round_trips() {
-    use crate::core::state::{StateReader, StateWriter};
+    use rsemu_core::state::{StateReader, StateWriter};
     let (psc, host) = peer();
     exchange(&psc, &host, &frame(START, &[]));
     psc.advance(42);
     let save = |p: &Psc| {
-        let mut shape = crate::core::state::MachineShape::new();
+        let mut shape = rsemu_core::state::MachineShape::new();
         shape.add_device("psc", CLASS.name).unwrap();
         let mut w = StateWriter::new(shape);
         {
@@ -123,7 +123,7 @@ fn a_snapshot_round_trips() {
             "psc",
             CLASS.name,
             CLASS.version,
-            &crate::core::state::Migrations::new(),
+            &rsemu_core::state::Migrations::new(),
         )
         .unwrap();
     back.load(&mut chunk.reader()).unwrap();
@@ -135,9 +135,9 @@ fn a_snapshot_round_trips() {
 /// A peer built the way the machine file builds one: on end `b` of a
 /// named link, which is what makes it carry that link's bytes.
 fn linked() -> (Psc, Arc<UartLink>) {
-    let hosts = Arc::new(crate::core::hosts::HostObjects::new());
+    let hosts = Arc::new(rsemu_core::hosts::HostObjects::new());
     let props = Props::new()
-        .with("link", crate::core::props::Value::Str(String::from("psc")))
+        .with("link", rsemu_core::props::Value::Str(String::from("psc")))
         .with_hosts(Arc::clone(&hosts));
     let psc = Psc::new(&props).expect("a peer");
     let link = links::open(&hosts, "psc").expect("the link it attached to");
@@ -145,9 +145,9 @@ fn linked() -> (Psc, Arc<UartLink>) {
 }
 
 fn chunk_of(p: &Psc) -> Vec<u8> {
-    let mut shape = crate::core::state::MachineShape::new();
+    let mut shape = rsemu_core::state::MachineShape::new();
     shape.add_device("psc", CLASS.name).unwrap();
-    let mut w = crate::core::state::StateWriter::new(shape);
+    let mut w = rsemu_core::state::StateWriter::new(shape);
     {
         let mut chunk = w.chunk("psc", CLASS.name, CLASS.version).unwrap();
         p.save(&mut chunk).unwrap();
@@ -157,7 +157,7 @@ fn chunk_of(p: &Psc) -> Vec<u8> {
 
 #[test]
 fn bytes_the_soc_has_sent_and_the_peer_has_not_read_survive_a_snapshot() {
-    use crate::core::state::StateReader;
+    use rsemu_core::state::StateReader;
 
     // A frame is on the wire and the peer has not had its run slice. The
     // link is not a device and a restored machine has a fresh one, so the
@@ -175,7 +175,7 @@ fn bytes_the_soc_has_sent_and_the_peer_has_not_read_survive_a_snapshot() {
             "psc",
             CLASS.name,
             CLASS.version,
-            &crate::core::state::Migrations::new(),
+            &rsemu_core::state::Migrations::new(),
         )
         .unwrap();
     back.load(&mut chunk.reader()).unwrap();
@@ -196,7 +196,7 @@ fn bytes_the_soc_has_sent_and_the_peer_has_not_read_survive_a_snapshot() {
 
 #[test]
 fn a_v2_chunk_loads_with_an_idle_line() {
-    use crate::core::state::{StateReader, StateWriter};
+    use rsemu_core::state::{StateReader, StateWriter};
 
     let (psc, link) = linked();
     link.end(Side::A).write(b"lost");
@@ -214,8 +214,8 @@ fn a_v2_chunk_loads_with_an_idle_line() {
     let reader = StateReader::new(&v2).unwrap();
     let chunk = reader
         .load("psc", CLASS.name, CLASS.version, &{
-            let mut m = crate::core::state::Migrations::new();
-            crate::dev::navi::psc::migrations(&mut m).expect("the component's migrations");
+            let mut m = rsemu_core::state::Migrations::new();
+            crate::navi::psc::migrations(&mut m).expect("the component's migrations");
             m
         })
         .unwrap();

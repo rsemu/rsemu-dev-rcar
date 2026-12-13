@@ -1,8 +1,8 @@
 use super::*;
-use crate::core::props::Value;
-use crate::core::space::RamStore;
-use crate::core::value::Width;
-use crate::dev::navi::kwi::fake;
+use crate::navi::kwi::fake;
+use rsemu_core::props::Value;
+use rsemu_core::space::RamStore;
+use rsemu_core::value::Width;
 
 fn boot(model: &[u8; 4]) -> KwiBoot {
     let mut props = Props::new();

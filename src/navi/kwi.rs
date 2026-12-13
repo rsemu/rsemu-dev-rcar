@@ -34,7 +34,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use crate::core::error::{Error, Result};
+use rsemu_core::error::{Error, Result};
 
 /// The 12 bytes at offset 4 that make a file a system KWI.
 ///

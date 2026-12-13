@@ -77,10 +77,10 @@ use alloc::vec::Vec;
 use super::pds::{self, Dout, DoutType, Pds, PdsBus};
 use super::usse::{self, BANK_SIZE, Emit, Size, Stop, Usse, UsseBus};
 use super::{Shared, State};
-use crate::core::error::{BusError, Result};
-use crate::core::space::{AddressSpace, MemAttrs, MemResult};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::value::Width;
+use rsemu_core::error::{BusError, Result};
+use rsemu_core::space::{AddressSpace, MemAttrs, MemResult};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::value::Width;
 
 /// USSE cores (the SGX543MP2 has two).
 pub(super) const CORES: usize = 2;
@@ -955,9 +955,9 @@ fn usse_in(r: &mut ChunkReader<'_>) -> Result<Box<Usse>> {
 /// The engine's state, compared field by field (for the round-trip test).
 #[cfg(test)]
 pub(super) fn fingerprint(e: &Engine) -> Vec<u8> {
-    let mut shape = crate::core::state::MachineShape::new();
+    let mut shape = rsemu_core::state::MachineShape::new();
     shape.add_device("e", "e").unwrap();
-    let mut wr = crate::core::state::StateWriter::new(shape);
+    let mut wr = rsemu_core::state::StateWriter::new(shape);
     {
         let mut chunk = wr.chunk("e", "e", 1).unwrap();
         e.save(&mut chunk).unwrap();

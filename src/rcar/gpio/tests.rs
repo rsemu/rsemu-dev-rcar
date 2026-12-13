@@ -57,7 +57,7 @@ fn a_level_interrupt_follows_the_pin() {
 
 #[test]
 fn state_round_trips() {
-    use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
+    use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
     let g = Gpio::with_pull(0x5);
     w(&g, INOUTSEL, 0xf0);
     w(&g, OUTDT, 0x30);

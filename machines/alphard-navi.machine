@@ -220,7 +220,7 @@ machine "alphard-navi" {
   # SCIF5 is TAB-II, clocked-synchronous, to the audio microcontroller: the
   # panel keys and the steering switches arrive on it as switch bitmaps.
   # `ans` (GPIO 115) strobes after every byte; `req` (GPIO 92) says a frame
-  # waits. The host's F1-F8 and Page Up/Down press them (host::input::navi).
+  # waits. The host's F1-F8 and Page Up/Down press them (rsemu_dev_rcar::navi::input).
   object scif5 "rcar.scif" { clock = pclk / 1024, link = "tab", side = "a" }
   object tab "navi.tab" { clock = wdclk, link = "tab" }
 

@@ -3,7 +3,7 @@
 //! DMA request, the status conventions, and the snapshot.
 
 use super::*;
-use crate::dev::sd::card::{BusMode, Identity, IdentityText};
+use rsemu_dev_storage::sd::card::{BusMode, Identity, IdentityText};
 
 const BLOCK: usize = 512;
 
@@ -235,7 +235,7 @@ fn a_debugger_read_of_the_port_pops_nothing() {
 
 #[test]
 fn the_snapshot_round_trips_mid_transfer() {
-    use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
+    use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
 
     let (h, _) = host(true);
     bring_up(&h);

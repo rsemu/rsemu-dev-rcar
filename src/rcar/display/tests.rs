@@ -1,19 +1,19 @@
 use super::*;
-use crate::core::space::MemAttrs;
-use crate::core::value::Width;
+use rsemu_core::space::MemAttrs;
+use rsemu_core::value::Width;
 
 #[test]
 fn a_described_board_reaches_a_host_surface_at_sixty_hertz() {
-    let mut options = crate::machine::BuildOptions::new();
-    options.classes.insert(crate::dev::rcar::du::schema());
-    for s in crate::machine::builtin::schemas() {
+    let mut options = rsemu_core::machine::BuildOptions::new();
+    options.classes.insert(crate::rcar::du::schema());
+    for s in rsemu_core::machine::builtin::schemas() {
         options.classes.insert(s);
     }
-    crate::machine::builtin::bind(&mut options.bindings).expect("ram");
+    rsemu_core::machine::builtin::bind(&mut options.bindings).expect("ram");
     capture::install(&mut options).expect("the interception installs");
-    let mut registry = crate::core::Registry::new();
-    crate::dev::rcar::du::register(&mut registry).expect("rcar.du");
-    crate::machine::builtin::register(&mut registry).expect("ram");
+    let mut registry = rsemu_core::Registry::new();
+    crate::rcar::du::register(&mut registry).expect("rcar.du");
+    rsemu_core::machine::builtin::register(&mut registry).expect("ram");
     let text = concat!(
         "machine \"navi\" {\n",
         "  osc dclk = 37044000 Hz\n",
@@ -24,8 +24,8 @@ fn a_described_board_reaches_a_host_surface_at_sixty_hertz() {
         "  map mem 0xfff80000 size 0x40000 = du\n",
         "}\n"
     );
-    let machine =
-        crate::machine::build("navi.machine", text, &registry, &options).expect("the board builds");
+    let machine = rsemu_core::machine::build("navi.machine", text, &registry, &options)
+        .expect("the board builds");
     let scanout = capture::take(&options.realize.hosts, &machine).expect("the board has a DU");
     let mem = machine.space("mem").expect("mem");
     mem.write_bytes(0x9e00_0000, &[0x00, 0xf8], MemAttrs::DEFAULT)

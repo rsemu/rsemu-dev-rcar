@@ -41,7 +41,7 @@
 //!
 //! # Time
 //!
-//! **Zero**, the card model's choice ([`crate::dev::sd::card`]): a command
+//! **Zero**, the card model's choice ([`rsemu_dev_storage::sd::card`]): a command
 //! completes inside the write to `SD_CMD`, and a block is in the buffer by the
 //! time `RSPEND` is visible. `SCLKDIVEN` therefore always reads set — the
 //! divider is never busy — and `CBSY` never does.
@@ -72,17 +72,17 @@ use alloc::string::{String, ToString};
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
-use crate::core::error::{BusError, Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::space::{AccessConstraints, MemAttrs, MemOps, MemResult, Region, RegionRef};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{LockRank, Mutex};
-use crate::core::value::Width;
-use crate::core::wire::{Level, WireSource};
-use crate::dev::sd::card::{Data, Reply, SdCard};
-use crate::dev::sd::slots::{self, Slot};
-use crate::machine::realize::Instance;
+use rsemu_core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
+use rsemu_core::error::{BusError, Error, Result};
+use rsemu_core::machine::realize::Instance;
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::space::{AccessConstraints, MemAttrs, MemOps, MemResult, Region, RegionRef};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{LockRank, Mutex};
+use rsemu_core::value::Width;
+use rsemu_core::wire::{Level, WireSource};
+use rsemu_dev_storage::sd::card::{Data, Reply, SdCard};
+use rsemu_dev_storage::sd::slots::{self, Slot};
 
 /// The class name a machine description writes.
 pub const CLASS_NAME: &str = "rcar.sdhi";
@@ -199,7 +199,7 @@ const INFO2_LEVELS: u16 = INFO2_DAT0 | INFO2_SCLKDIVEN;
 /// `CC_EXT_MODE` bit 1: data moves by DMA request.
 const EXT_DMA: u16 = 1 << 1;
 
-/// The register lock's place in the SD ladder (`dev::sd`'s `SLOT_RANK`):
+/// The register lock's place in the SD ladder (`rsemu_dev_storage::sd`'s `SLOT_RANK`):
 /// below the socket, which is looked up first, and above the card's own
 /// state, which a command reaches with the registers held.
 const REGS_RANK: LockRank = LockRank::new(0x4d00);
@@ -377,7 +377,7 @@ fn fixed_len(app: bool, index: u8) -> Option<usize> {
 
 impl Registers {
     /// The card in the socket. Looked up *before* the register lock is
-    /// taken — the socket ranks above it (`dev::sd::slot::SLOT_RANK`) — and
+    /// taken — the socket ranks above it (`rsemu_dev_storage::sd::slot::SLOT_RANK`) — and
     /// handed down to whatever needs it.
     fn card(&self) -> Option<Arc<SdCard>> {
         self.slot.card()
@@ -950,7 +950,7 @@ impl Instance for Sdhi {}
 /// # Errors
 ///
 /// If something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -959,14 +959,14 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the name is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Sdhi::new(props)?)))
 }
 
 /// The validator's view of this class.
 #[must_use]
-pub fn schema() -> crate::machine::validate::ClassSchema {
-    use crate::machine::validate::{ClassSchema, PortDir, PropSchema};
+pub fn schema() -> rsemu_core::machine::validate::ClassSchema {
+    use rsemu_core::machine::validate::{ClassSchema, PortDir, PropSchema};
     ClassSchema::new(CLASS_NAME)
         .prop(PropSchema::new("slot", ValueKind::Str))
         .region("")

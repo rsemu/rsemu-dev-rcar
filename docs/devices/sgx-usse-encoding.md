@@ -59,7 +59,7 @@ output is recorded.
 The harness and its driver scripts are not committed. They hold no guest
 bytes, but they are scaffolding. Rebuilding them takes about 300 lines:
 
-- **harness:** a Rust binary using `rsemu::cpu::arm::aprofile`, which reads
+- **harness:** a Rust binary using `rsemu_cpu_arm::aprofile`, which reads
   `call`/`mem`/`dump` commands on stdin;
 - **driver:** a Python script that builds instruction structs and diffs the
   output words.

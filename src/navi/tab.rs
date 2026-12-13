@@ -5,7 +5,7 @@
 //! # The link
 //!
 //! SCIF5 runs clocked-synchronous, so every byte the SoC sends clocks one
-//! back, and this peer answers on the [`UartLink`](crate::bus::uart::UartLink)
+//! back, and this peer answers on the [`UartLink`](rsemu_bus::uart::UartLink)
 //! as a [`Responder`] — inside the SoC's transmit. Because the answer is
 //! clocked out *with* the byte, it is chosen from the bytes before it:
 //!
@@ -50,15 +50,15 @@ use alloc::string::{String, ToString};
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use crate::bus::uart::{Responder, links};
-use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
-use crate::core::error::{Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::sched::{Budget, Consumed};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{LockRank, Mutex};
-use crate::core::wire::{Level, WireSource};
-use crate::machine::realize::Instance;
+use rsemu_bus::uart::{Responder, links};
+use rsemu_core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
+use rsemu_core::error::{Error, Result};
+use rsemu_core::machine::realize::Instance;
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::sched::{Budget, Consumed};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{LockRank, Mutex};
+use rsemu_core::wire::{Level, WireSource};
 
 /// The class name a machine description writes.
 pub const CLASS_NAME: &str = "navi.tab";
@@ -233,7 +233,7 @@ impl Responder for Shared {
 #[derive(Debug)]
 pub struct Tab {
     shared: Arc<Shared>,
-    link: Arc<crate::bus::uart::UartLink>,
+    link: Arc<rsemu_bus::uart::UartLink>,
     ans: Mutex<Option<WireSource>>,
     req: Mutex<Option<WireSource>>,
     offset: usize,
@@ -254,7 +254,7 @@ impl Tab {
         Ok(Tab::on(link, offset))
     }
 
-    fn on(link: Arc<crate::bus::uart::UartLink>, offset: usize) -> Tab {
+    fn on(link: Arc<rsemu_bus::uart::UartLink>, offset: usize) -> Tab {
         Tab {
             shared: Arc::new(Shared {
                 // A leaf: it is taken inside the SCIF's transmit.
@@ -460,7 +460,7 @@ impl Instance for Tab {}
 /// # Errors
 ///
 /// If something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -469,14 +469,14 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the name is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Tab::new(props)?)))
 }
 
 /// The validator's view of this class.
 #[must_use]
-pub fn schema() -> crate::machine::validate::ClassSchema {
-    use crate::machine::validate::{ClassSchema, PortDir, PropSchema};
+pub fn schema() -> rsemu_core::machine::validate::ClassSchema {
+    use rsemu_core::machine::validate::{ClassSchema, PortDir, PropSchema};
     ClassSchema::new(CLASS_NAME)
         .prop(PropSchema::new("link", ValueKind::Str).required())
         .prop(PropSchema::new("key-offset", ValueKind::Uint).range(0, 1))

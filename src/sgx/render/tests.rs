@@ -5,7 +5,7 @@ fn binned_scenes_round_trip() {
     let scenes = Scenes::sample();
     let mut bytes = Vec::new();
     scenes.save(&mut bytes).unwrap();
-    let mut r = crate::core::state::ChunkReader::new(&bytes);
+    let mut r = rsemu_core::state::ChunkReader::new(&bytes);
     assert_eq!(Scenes::load(&mut r).unwrap(), scenes);
     r.end().unwrap();
 }
@@ -16,7 +16,7 @@ fn a_triangle_naming_a_missing_bank_is_refused() {
     scenes.0.get_mut(&0x1000).unwrap().banks.pop();
     let mut bytes = Vec::new();
     scenes.save(&mut bytes).unwrap();
-    let mut r = crate::core::state::ChunkReader::new(&bytes);
+    let mut r = rsemu_core::state::ChunkReader::new(&bytes);
     assert!(Scenes::load(&mut r).is_err());
 }
 

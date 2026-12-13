@@ -1,9 +1,9 @@
 use super::*;
-use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
-use crate::core::sync::{AtomicU32, Ordering};
-use crate::core::wire::{Wire, WireId, WireIdAllocator, WireSink};
-use crate::host::chardev::CharPort;
 use alloc::vec::Vec;
+use rsemu_core::host::chardev::CharPort;
+use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
+use rsemu_core::sync::{AtomicU32, Ordering};
+use rsemu_core::wire::{Wire, WireId, WireIdAllocator, WireSink};
 
 fn wired(variant: Variant) -> (Scif, Arc<CharPort>) {
     let port = Arc::new(CharPort::new());
@@ -371,8 +371,8 @@ fn a_v2_chunk_loads_into_this_build_and_the_port_runs_on() {
     let reader = StateReader::new(&v2).unwrap();
     let chunk = reader
         .load("scif", CLASS.name, CLASS.version, &{
-            let mut m = crate::core::state::Migrations::new();
-            crate::dev::rcar::scif::migrations(&mut m).expect("the component's migrations");
+            let mut m = rsemu_core::state::Migrations::new();
+            crate::rcar::scif::migrations(&mut m).expect("the component's migrations");
             m
         })
         .unwrap();
@@ -388,10 +388,10 @@ fn a_v2_chunk_loads_into_this_build_and_the_port_runs_on() {
 }
 
 /// A channel on end `a` of a link, and the link.
-fn linked() -> (Scif, Arc<crate::bus::uart::UartLink>) {
-    let link = Arc::new(crate::bus::uart::UartLink::new());
+fn linked() -> (Scif, Arc<rsemu_bus::uart::UartLink>) {
+    let link = Arc::new(rsemu_bus::uart::UartLink::new());
     let scif = Scif::with_link(
-        link.end(crate::bus::uart::Side::A),
+        link.end(rsemu_bus::uart::Side::A),
         "link:test".to_string(),
         Variant::Scif,
         66_666_666,
@@ -401,7 +401,7 @@ fn linked() -> (Scif, Arc<crate::bus::uart::UartLink>) {
 
 #[test]
 fn bytes_on_a_link_the_channel_has_not_taken_survive_a_snapshot() {
-    use crate::bus::uart::Side;
+    use rsemu_bus::uart::Side;
 
     // The peer has sent a frame and the receiver is off, so nothing has
     // pumped it into the FIFO: the bytes are on the board's own wire, in
@@ -444,7 +444,7 @@ fn a_v3_chunk_loads_with_an_idle_line() {
     // v3 is v4 without the in-flight bytes. Upgrading adds none: a v3
     // snapshot never had them, and inventing some would be worse.
     let (saved, link) = linked();
-    link.end(crate::bus::uart::Side::B).write(b"lost");
+    link.end(rsemu_bus::uart::Side::B).write(b"lost");
     let v4 = snapshot(&saved);
     let reader = StateReader::new(&v4).unwrap();
     let (class, version, data) = reader.load_raw("scif").unwrap();
@@ -459,14 +459,14 @@ fn a_v3_chunk_loads_with_an_idle_line() {
     let reader = StateReader::new(&v3).unwrap();
     let chunk = reader
         .load("scif", CLASS.name, CLASS.version, &{
-            let mut m = crate::core::state::Migrations::new();
-            crate::dev::rcar::scif::migrations(&mut m).expect("the component's migrations");
+            let mut m = rsemu_core::state::Migrations::new();
+            crate::rcar::scif::migrations(&mut m).expect("the component's migrations");
             m
         })
         .unwrap();
     assert!(chunk.migrated(), "the chain ran");
     restored.load(&mut chunk.reader()).unwrap();
-    assert!(fresh.in_flight(crate::bus::uart::Side::A).is_empty());
+    assert!(fresh.in_flight(rsemu_bus::uart::Side::A).is_empty());
     let want = saved.regs.state.lock().clone();
     assert_eq!(*restored.regs.state.lock(), want);
 }
@@ -499,19 +499,19 @@ fn a_snapshot_round_trips_to_identical_state() {
 
 #[test]
 fn a_board_realizes_it_and_the_scheduler_pumps_it() {
-    use crate::core::clock::GlobalTime;
-    use crate::core::value::Width;
+    use rsemu_core::clock::GlobalTime;
+    use rsemu_core::value::Width;
 
-    let mut options = crate::machine::BuildOptions::new();
+    let mut options = rsemu_core::machine::BuildOptions::new();
     options.classes.insert(schema());
-    for s in crate::machine::builtin::schemas() {
+    for s in rsemu_core::machine::builtin::schemas() {
         options.classes.insert(s);
     }
     bind(&mut options.bindings).expect("nothing else claims rcar.scif");
-    crate::machine::builtin::bind(&mut options.bindings).expect("ram");
-    let mut registry = crate::core::Registry::new();
+    rsemu_core::machine::builtin::bind(&mut options.bindings).expect("ram");
+    let mut registry = rsemu_core::Registry::new();
     register(&mut registry).expect("nothing else claims rcar.scif");
-    crate::machine::builtin::register(&mut registry).expect("ram");
+    rsemu_core::machine::builtin::register(&mut registry).expect("ram");
 
     let text = concat!(
         "machine \"m\" {\n",
@@ -523,8 +523,8 @@ fn a_board_realizes_it_and_the_scheduler_pumps_it() {
         "  map mem 0xffe40000 size 0x100 = scif0\n",
         "}\n"
     );
-    let mut machine =
-        crate::machine::build("t.machine", text, &registry, &options).expect("the board builds");
+    let mut machine = rsemu_core::machine::build("t.machine", text, &registry, &options)
+        .expect("the board builds");
     let port = ports::get(&options.realize.hosts, "console")
         .expect("a port table")
         .expect("the SCIF opened its port");

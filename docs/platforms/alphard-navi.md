@@ -141,7 +141,7 @@ command. Frames are `01 CMD LEN payload CS` with
 `0f 00 01 00 01`. The MCU acknowledges every frame (`01 06 00 06`) and answers
 VERG, PORTR and FANRPMGET with VERD, PORTD and FANRPMD; START is answered with
 STAT and turns on the cyclic STAT notice. `navi.psc` is that peer, on a
-`bus::uart` link to SCIF3, which runs by DMA (HPB-DMAC channel 6 transmit, 7
+`rsemu_bus::uart` link to SCIF3, which runs by DMA (HPB-DMAC channel 6 transmit, 7
 receive). Its `log` port prints one line per command.
 
 ## The SD card

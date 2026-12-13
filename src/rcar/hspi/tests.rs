@@ -1,6 +1,6 @@
 use super::*;
-use crate::bus::spi::{Format, SpiSlave};
-use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
+use rsemu_bus::spi::{Format, SpiSlave};
+use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
 
 /// A slave that answers each byte with its complement and records the
 /// select edges.

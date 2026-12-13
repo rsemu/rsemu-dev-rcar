@@ -1,5 +1,5 @@
 use super::*;
-use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
+use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
 
 fn w(c: &Can, off: u64, bytes: &[u8]) {
     Registers(Arc::clone(&c.shared))

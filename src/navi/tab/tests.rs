@@ -1,9 +1,9 @@
 use super::*;
-use crate::bus::uart::{Side, UartLink};
-use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
-use crate::host::chardev::CharDevice;
+use rsemu_bus::uart::{Side, UartLink};
+use rsemu_core::host::chardev::CharDevice;
+use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
 
-fn tab() -> (Tab, Arc<crate::bus::uart::LinkEnd>) {
+fn tab() -> (Tab, Arc<rsemu_bus::uart::LinkEnd>) {
     let link = Arc::new(UartLink::new());
     let t = Tab::on(Arc::clone(&link), 1);
     link.respond_on_b(Arc::clone(&t.shared) as Arc<dyn Responder>);
@@ -11,7 +11,7 @@ fn tab() -> (Tab, Arc<crate::bus::uart::LinkEnd>) {
 }
 
 /// Clock `bytes` out of the SoC's end and collect what came back.
-fn clock(soc: &crate::bus::uart::LinkEnd, bytes: &[u8]) -> Vec<u8> {
+fn clock(soc: &rsemu_bus::uart::LinkEnd, bytes: &[u8]) -> Vec<u8> {
     assert_eq!(soc.write(bytes), bytes.len());
     let mut back = alloc::vec![0u8; bytes.len()];
     assert_eq!(soc.read(&mut back), bytes.len());

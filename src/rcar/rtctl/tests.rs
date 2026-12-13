@@ -4,7 +4,7 @@ fn ctl() -> RtCtl {
     let mut p = Props::new();
     p.insert(
         "processor",
-        crate::core::props::Value::Link(crate::core::props::Link::new("sh").unwrap()),
+        rsemu_core::props::Value::Link(rsemu_core::props::Link::new("sh").unwrap()),
     );
     RtCtl::new(&p).unwrap()
 }

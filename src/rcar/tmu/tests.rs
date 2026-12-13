@@ -1,8 +1,8 @@
 use super::*;
-use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
-use crate::core::sync::AtomicU32;
-use crate::core::wire::{Wire, WireId, WireIdAllocator, WireSink};
 use alloc::vec::Vec;
+use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
+use rsemu_core::sync::AtomicU32;
+use rsemu_core::wire::{Wire, WireId, WireIdAllocator, WireSink};
 
 fn tcor(n: u64) -> u64 {
     0x08 + 0x0c * n
@@ -250,19 +250,19 @@ fn a_snapshot_round_trips_to_identical_state() {
 
 #[test]
 fn a_board_binds_the_clock_and_the_scheduler_raises_the_underflow() {
-    use crate::core::clock::GlobalTime;
-    use crate::core::value::Width;
+    use rsemu_core::clock::GlobalTime;
+    use rsemu_core::value::Width;
 
-    let mut options = crate::machine::BuildOptions::new();
+    let mut options = rsemu_core::machine::BuildOptions::new();
     options.classes.insert(schema());
-    for s in crate::machine::builtin::schemas() {
+    for s in rsemu_core::machine::builtin::schemas() {
         options.classes.insert(s);
     }
     bind(&mut options.bindings).expect("nothing else claims rcar.tmu");
-    crate::machine::builtin::bind(&mut options.bindings).expect("ram");
-    let mut registry = crate::core::Registry::new();
+    rsemu_core::machine::builtin::bind(&mut options.bindings).expect("ram");
+    let mut registry = rsemu_core::Registry::new();
     register(&mut registry).expect("nothing else claims rcar.tmu");
-    crate::machine::builtin::register(&mut registry).expect("ram");
+    rsemu_core::machine::builtin::register(&mut registry).expect("ram");
 
     // `clock` is Pφ itself: 64 MHz here, so Pφ/4 with TCOR = 15999 is a
     // millisecond.
@@ -276,8 +276,8 @@ fn a_board_binds_the_clock_and_the_scheduler_raises_the_underflow() {
         "  map mem 0xffd80000 size 0x30 = tmu0\n",
         "}\n"
     );
-    let mut machine =
-        crate::machine::build("t.machine", text, &registry, &options).expect("the board builds");
+    let mut machine = rsemu_core::machine::build("t.machine", text, &registry, &options)
+        .expect("the board builds");
     let space = Arc::clone(machine.space("mem").expect("mem"));
     let base = 0xffd8_0000u64;
     let poke = |offset: u64, width: Width, value: u32| {

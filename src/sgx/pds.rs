@@ -42,8 +42,8 @@
 use ::core::fmt::{self, Write as _};
 use alloc::string::String;
 
-use crate::core::error::BusError;
-use crate::core::space::MemResult;
+use rsemu_core::error::BusError;
+use rsemu_core::space::MemResult;
 
 /// Words in each data store.
 pub const STORE_WORDS: usize = 64;

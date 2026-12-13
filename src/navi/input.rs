@@ -18,8 +18,8 @@
 
 use alloc::sync::Arc;
 
-use crate::dev::navi::tab::{self, Tab};
-use crate::host::input::{InputEvent, InputSink, Keysym};
+use crate::navi::tab::{self, Tab};
+use rsemu_core::host::input::{InputEvent, InputSink, Keysym};
 
 /// Host keys and the controls they press.
 const MAP: &[(Keysym, &str)] = &[
@@ -50,7 +50,7 @@ impl NaviKeySink {
 
     /// Drive the TAB-II peer this build constructed, if it has one.
     #[must_use]
-    pub fn open(hosts: &crate::core::hosts::HostObjects) -> Option<NaviKeySink> {
+    pub fn open(hosts: &rsemu_core::hosts::HostObjects) -> Option<NaviKeySink> {
         capture::take(hosts).map(NaviKeySink::new)
     }
 }
@@ -74,17 +74,17 @@ impl InputSink for NaviKeySink {
 pub mod capture {
     use alloc::sync::Arc;
 
-    use crate::core::error::Result;
-    use crate::core::hosts::{Captured, HostKind, HostObjects};
-    use crate::dev::navi::tab::{CLASS, Tab};
-    use crate::machine::BuildOptions;
+    use crate::navi::tab::{CLASS, Tab};
+    use rsemu_core::error::Result;
+    use rsemu_core::hosts::{Captured, HostKind, HostObjects};
+    use rsemu_core::machine::BuildOptions;
 
     /// Replace `navi.tab`'s constructor in `options` with one that keeps a
     /// handle. Installed unconditionally: it builds the same device.
     ///
     /// # Errors
     ///
-    /// [`crate::core::Error::Config`] if something else has already claimed this
+    /// [`rsemu_core::Error::Config`] if something else has already claimed this
     /// build's capture table for this class.
     pub fn install(options: &mut BuildOptions) -> Result<()> {
         let seen: Arc<Captured<Tab>> =
@@ -111,21 +111,22 @@ pub mod capture {
     }
 }
 
-/// The [`InputHook`](crate::host::input::InputHook) for the navi's buttons: how a
+/// The [`InputHook`](rsemu_core::host::input::InputHook) for the navi's buttons: how a
 /// frontend finds this sink without naming the family.
-pub const HOOK: crate::host::input::InputHook = crate::host::input::InputHook::new(
+pub const HOOK: rsemu_core::host::input::InputHook = rsemu_core::host::input::InputHook::new(
     "navi.keys",
-    crate::host::input::InputHook::BUTTONS,
+    rsemu_core::host::input::InputHook::BUTTONS,
     open_hook,
 )
 .with_install(capture::install);
 
 /// [`HOOK`]'s `open`.
 fn open_hook(
-    hosts: &crate::core::hosts::HostObjects,
-) -> Option<alloc::sync::Arc<dyn crate::host::input::InputSink>> {
-    NaviKeySink::open(hosts)
-        .map(|s| alloc::sync::Arc::new(s) as alloc::sync::Arc<dyn crate::host::input::InputSink>)
+    hosts: &rsemu_core::hosts::HostObjects,
+) -> Option<alloc::sync::Arc<dyn rsemu_core::host::input::InputSink>> {
+    NaviKeySink::open(hosts).map(|s| {
+        alloc::sync::Arc::new(s) as alloc::sync::Arc<dyn rsemu_core::host::input::InputSink>
+    })
 }
 
 #[cfg(test)]

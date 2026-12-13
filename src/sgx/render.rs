@@ -93,10 +93,10 @@ use alloc::vec::Vec;
 use super::pds::{Dout, DoutType, Pds, PdsBus};
 use super::raster::{self, Rect, Vertex};
 use super::usse::{self, Emit, Size, Usse, UsseBus};
-use crate::core::Result;
-use crate::core::error::BusError;
-use crate::core::space::MemResult;
-use crate::core::state::{Sink, Source};
+use rsemu_core::Result;
+use rsemu_core::error::BusError;
+use rsemu_core::space::MemResult;
+use rsemu_core::state::{Sink, Source};
 
 /// TA command fields.
 const CMD_REGS: u32 = 0x38;
@@ -227,7 +227,7 @@ impl Scenes {
                 let pixel = r.read_u32()?;
                 let bank = r.read_u32()?;
                 if bank as usize >= scene.banks.len() {
-                    return Err(crate::core::Error::State(format!(
+                    return Err(rsemu_core::Error::State(format!(
                         "sgx scene: triangle names bank {bank} of {}",
                         scene.banks.len()
                     )));

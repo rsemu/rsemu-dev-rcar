@@ -5,7 +5,7 @@ fn props() -> Props {
     let mut p = Props::new();
     p.insert(
         "processor",
-        crate::core::props::Value::Link(crate::core::props::Link::new("sh").unwrap()),
+        rsemu_core::props::Value::Link(rsemu_core::props::Link::new("sh").unwrap()),
     );
     p
 }
@@ -69,8 +69,8 @@ fn the_mailbox_level_participates_in_arbitration() {
 #[cfg(feature = "machine-alphard-navi")]
 #[test]
 fn the_navi_passes_the_iccom_override_to_the_sh_controller() {
-    use crate::machine::{ResolveOptions, resolve_file};
     use crate::rcar::machines::ALPHARD_NAVI;
+    use rsemu_core::machine::{ResolveOptions, resolve_file};
 
     let options = ResolveOptions::new().with_param("iccom-level", "1");
     let board = resolve_file(ALPHARD_NAVI.name, ALPHARD_NAVI.source, &options).unwrap();
@@ -106,7 +106,7 @@ fn a_timer_channel_needs_its_enable_too() {
 #[cfg(feature = "cpu-sh4a")]
 #[test]
 fn requests_pack_as_the_core_unpacks_them() {
-    assert_eq!(pack(14, 0x520), crate::cpu::sh4a::pack_request(14, 0x520));
+    assert_eq!(pack(14, 0x520), rsemu_cpu_sh4a::pack_request(14, 0x520));
 }
 
 #[test]

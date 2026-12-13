@@ -14,8 +14,8 @@
 
 use alloc::vec::Vec;
 
-use crate::core::error::Result;
-use crate::machine::validate::ClassSchema;
+use rsemu_core::error::Result;
+use rsemu_core::machine::validate::ClassSchema;
 
 pub mod dcdcad;
 pub mod input;
@@ -32,14 +32,14 @@ pub use scac::Scac;
 pub use tab::Tab;
 
 /// Register the navigation unit's board parts with a
-/// [`Catalog`](crate::machine::Catalog), under the family key `dev-navi`: its
+/// [`Catalog`](rsemu_core::machine::Catalog), under the family key `dev-navi`: its
 /// classes, bindings, schemas and snapshot migrations (`docs/split/design.md`
 /// §2.1). A second call is a no-op.
 ///
 /// # Errors
 ///
 /// If another family already claimed one of the classes or migration steps.
-pub fn register(c: &mut crate::machine::Catalog) -> crate::core::Result<()> {
+pub fn register(c: &mut rsemu_core::machine::Catalog) -> rsemu_core::Result<()> {
     c.versioned_family("dev-navi", crate::VERSION, |c| {
         c.add_classes(register_classes, bind, schemas())?;
         psc::migrations(c.migrations_mut())?;
@@ -53,7 +53,7 @@ pub fn register(c: &mut crate::machine::Catalog) -> crate::core::Result<()> {
 /// # Errors
 ///
 /// If something already claimed one of the names.
-pub fn register_classes(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register_classes(registry: &mut rsemu_core::Registry) -> Result<()> {
     psc::register(registry)?;
     kwiboot::register(registry)?;
     scac::register(registry)?;
@@ -66,7 +66,7 @@ pub fn register_classes(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If one of the names is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     psc::bind(bindings)?;
     kwiboot::bind(bindings)?;
     scac::bind(bindings)?;

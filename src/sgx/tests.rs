@@ -1,6 +1,6 @@
 use super::*;
-use crate::core::space::RamStore;
-use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
+use rsemu_core::space::RamStore;
+use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
 
 /// GPU addresses are mapped one to one onto the first 1 MiB here; the
 /// directory is at 0x1000, its one table at 0x2000.
@@ -316,7 +316,7 @@ fn a_v2_snapshot_upgrades_with_no_scene_in_progress() {
         "no scenes, no engine"
     );
     let back = Sgx::with_revision(0x01_0205);
-    let mut r = crate::core::state::ChunkReader::new(&v3);
+    let mut r = rsemu_core::state::ChunkReader::new(&v3);
     back.load(&mut r).unwrap();
     r.end().unwrap();
     assert!(back.shared.scenes.lock().is_empty());
@@ -464,7 +464,7 @@ mod hw_mode {
     }
 
     fn run(sgx: &Sgx, ticks: u64) {
-        sgx.run(crate::core::sched::Budget::of(ticks));
+        sgx.run(rsemu_core::sched::Budget::of(ticks));
     }
 
     fn idle(sgx: &Sgx) -> bool {

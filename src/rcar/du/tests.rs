@@ -2,11 +2,11 @@
 
 use super::*;
 
-use crate::core::clock::GlobalTime;
-use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
-use crate::core::sync::AtomicU32;
-use crate::core::wire::{Wire, WireId, WireIdAllocator, WireSink};
-use crate::machine::Machine;
+use rsemu_core::clock::GlobalTime;
+use rsemu_core::machine::Machine;
+use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
+use rsemu_core::sync::AtomicU32;
+use rsemu_core::wire::{Wire, WireId, WireIdAllocator, WireSink};
 
 /// Where the traced head unit maps the DU.
 const DU_BASE: u64 = 0xfff8_0000;
@@ -116,12 +116,12 @@ fn expand(v: u16) -> [u8; 3] {
 /// address, on a 37.044 MHz dot clock — which makes the traced 1176 × 525
 /// frame exactly 1/60 s. Returns the machine and the DU itself.
 fn board(extra: &str) -> (Machine, Arc<Du>) {
-    let mut options = crate::machine::BuildOptions::new();
+    let mut options = rsemu_core::machine::BuildOptions::new();
     options.classes.insert(schema());
-    for s in crate::machine::builtin::schemas() {
+    for s in rsemu_core::machine::builtin::schemas() {
         options.classes.insert(s);
     }
-    crate::machine::builtin::bind(&mut options.bindings).expect("ram");
+    rsemu_core::machine::builtin::bind(&mut options.bindings).expect("ram");
     let seen: Arc<Mutex<Option<Arc<Du>>>> = Arc::new(Mutex::new(None));
     let keep = Arc::clone(&seen);
     options.bindings.replace(CLASS_NAME, move |props| {
@@ -129,9 +129,9 @@ fn board(extra: &str) -> (Machine, Arc<Du>) {
         *keep.lock() = Some(Arc::clone(&du));
         Ok(du)
     });
-    let mut registry = crate::core::Registry::new();
+    let mut registry = rsemu_core::Registry::new();
     register(&mut registry).expect("nothing else claims rcar.du");
-    crate::machine::builtin::register(&mut registry).expect("ram");
+    rsemu_core::machine::builtin::register(&mut registry).expect("ram");
 
     let text = alloc::format!(
         concat!(
@@ -150,7 +150,7 @@ fn board(extra: &str) -> (Machine, Arc<Du>) {
         ),
         extra
     );
-    let machine = crate::machine::build("navi.machine", &text, &registry, &options)
+    let machine = rsemu_core::machine::build("navi.machine", &text, &registry, &options)
         .expect("the board builds");
     let du = seen.lock().take().expect("the DU was constructed");
     (machine, du)

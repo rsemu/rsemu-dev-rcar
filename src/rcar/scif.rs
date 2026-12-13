@@ -153,17 +153,17 @@ use alloc::collections::VecDeque;
 use alloc::string::{String, ToString};
 use alloc::sync::Arc;
 
-use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
-use crate::core::error::{BusError, Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::sched::{Budget, Consumed};
-use crate::core::space::{AccessConstraints, MemAttrs, MemOps, MemResult, Region, RegionRef};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{LockRank, Mutex};
-use crate::core::value::Width;
-use crate::core::wire::{Level, WireSource};
-use crate::host::chardev::{CharDevice, ports};
-use crate::machine::realize::Instance;
+use rsemu_core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
+use rsemu_core::error::{BusError, Error, Result};
+use rsemu_core::host::chardev::{CharDevice, ports};
+use rsemu_core::machine::realize::Instance;
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::sched::{Budget, Consumed};
+use rsemu_core::space::{AccessConstraints, MemAttrs, MemOps, MemResult, Region, RegionRef};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{LockRank, Mutex};
+use rsemu_core::value::Width;
+use rsemu_core::wire::{Level, WireSource};
 
 /// The class name a machine description writes.
 pub const CLASS_NAME: &str = "rcar.scif";
@@ -429,7 +429,7 @@ struct Registers {
     /// TXI and RXI go to the DMA controller rather than the interrupt
     /// controller: the channel's data moves by DMA request, and the CPU hears
     /// only the transmit end and the errors.
-    dma: crate::core::sync::AtomicBool,
+    dma: rsemu_core::sync::AtomicBool,
     state: Mutex<State>,
     /// The interrupt output, at [`LockRank::LEAF`] so it can be taken with
     /// nothing else held.
@@ -440,8 +440,8 @@ struct Registers {
     /// The same thing as `port`, when it is one end of a link to another
     /// device on the board: kept because the bytes on their way to this end
     /// are machine state, and this device's snapshot is what carries them
-    /// (`bus::uart`, "Snapshots").
-    link: Option<Arc<crate::bus::uart::LinkEnd>>,
+    /// (`rsemu_bus::uart`, "Snapshots").
+    link: Option<Arc<rsemu_bus::uart::LinkEnd>>,
     /// The name the port was opened under, for `Debug` and diagnostics.
     port_name: String,
     /// The functional clock, in hertz, or 0 if the board did not say.
@@ -489,8 +489,8 @@ impl Scif {
         // A link to another device on the board wins over a host port: the
         // line goes to a chip, not out of the machine.
         if let Some(link) = link {
-            let side = crate::bus::uart::Side::parse(side).unwrap_or(crate::bus::uart::Side::A);
-            let end = crate::bus::uart::links::attach(props, &link)?.end(side);
+            let side = rsemu_bus::uart::Side::parse(side).unwrap_or(rsemu_bus::uart::Side::A);
+            let end = rsemu_bus::uart::links::attach(props, &link)?.end(side);
             return Ok(Scif::build(
                 Arc::clone(&end) as Arc<dyn CharDevice>,
                 Some(end),
@@ -527,7 +527,7 @@ impl Scif {
     /// snapshot.
     #[must_use]
     pub fn with_link(
-        end: Arc<crate::bus::uart::LinkEnd>,
+        end: Arc<rsemu_bus::uart::LinkEnd>,
         port_name: String,
         variant: Variant,
         clock_hz: u32,
@@ -543,14 +543,14 @@ impl Scif {
 
     fn build(
         port: Arc<dyn CharDevice>,
-        link: Option<Arc<crate::bus::uart::LinkEnd>>,
+        link: Option<Arc<rsemu_bus::uart::LinkEnd>>,
         port_name: String,
         variant: Variant,
         clock_hz: u32,
     ) -> Scif {
         let regs = Arc::new(Registers {
             variant,
-            dma: crate::core::sync::AtomicBool::new(false),
+            dma: rsemu_core::sync::AtomicBool::new(false),
             state: Mutex::with_rank(LockRank::DEVICE, State::new()),
             out: Mutex::with_rank(LockRank::LEAF, None),
             dreq: Mutex::with_rank(LockRank::LEAF, [None, None]),
@@ -573,7 +573,7 @@ impl Scif {
     pub fn with_dma(self, dma: bool) -> Scif {
         self.regs
             .dma
-            .store(dma, crate::core::sync::Ordering::Relaxed);
+            .store(dma, rsemu_core::sync::Ordering::Relaxed);
         self
     }
 
@@ -638,7 +638,7 @@ impl Registers {
     fn interrupt(&self, state: &State) -> bool {
         let scr = state.scr;
         let fsr = state.fsr;
-        let dma = self.dma.load(crate::core::sync::Ordering::Relaxed);
+        let dma = self.dma.load(rsemu_core::sync::Ordering::Relaxed);
         let txi = !dma && scr & SCR_TIE != 0 && fsr & FSR_TDFE != 0;
         let rxi = !dma && scr & SCR_RIE != 0 && fsr & (FSR_RDF | FSR_DR) != 0;
         let tei = scr & SCR_TEIE != 0 && fsr & FSR_TEND != 0;
@@ -1015,7 +1015,7 @@ impl MemOps for Registers {
     }
 }
 
-/// Snapshot upgrades for `rcar.scif`, which `crate::machine::default_migrations`
+/// Snapshot upgrades for `rcar.scif`, which `rsemu_core::machine::default_migrations`
 /// calls so a save state from an older build still loads.
 ///
 /// # v2 -> v3: the transmitter's last character
@@ -1027,7 +1027,7 @@ impl MemOps for Registers {
 /// # Errors
 ///
 /// [`Error::State`] if a step is already registered for this class.
-pub fn migrations(migrations: &mut crate::core::state::Migrations) -> Result<()> {
+pub fn migrations(migrations: &mut rsemu_core::state::Migrations) -> Result<()> {
     migrations.register(CLASS_NAME, 2, |r, out| {
         let body = r.take(r.remaining())?;
         out.extend_from_slice(body);
@@ -1189,7 +1189,7 @@ impl Device for Scif {
         // would lose up to a link's worth of the conversation. An empty
         // sequence on a host port, so the chunk is one shape. The variant is a
         // construction property and is the machine file's to restate.
-        crate::bus::uart::save_in_flight(self.regs.link.as_deref(), w)
+        rsemu_bus::uart::save_in_flight(self.regs.link.as_deref(), w)
     }
 
     fn load(&self, r: &mut ChunkReader<'_>) -> Result<()> {
@@ -1229,7 +1229,7 @@ impl Device for Scif {
         state.rx_armed = r.read_bool()?;
         state.rx_fresh = r.read_bool()?;
         state.tx_draining = r.read_bool()?;
-        crate::bus::uart::load_in_flight(self.regs.link.as_deref(), r)?;
+        rsemu_bus::uart::load_in_flight(self.regs.link.as_deref(), r)?;
         *self.regs.state.lock() = state;
         self.regs.refresh();
         Ok(())
@@ -1243,7 +1243,7 @@ impl Instance for Scif {}
 /// # Errors
 ///
 /// [`Error::Config`] if something already claimed the name.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&CLASS)
 }
 
@@ -1252,14 +1252,14 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// [`Error::Config`] if the class is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Scif::new(props)?)))
 }
 
 /// What the validator should know about `rcar.scif`.
 #[must_use]
-pub fn schema() -> crate::machine::validate::ClassSchema {
-    use crate::machine::validate::{ClassSchema, PortDir, PropSchema};
+pub fn schema() -> rsemu_core::machine::validate::ClassSchema {
+    use rsemu_core::machine::validate::{ClassSchema, PortDir, PropSchema};
     ClassSchema::new(CLASS_NAME)
         .prop(PropSchema::new("port", ValueKind::Str))
         .prop(PropSchema::new("link", ValueKind::Str))
