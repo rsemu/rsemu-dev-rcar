@@ -105,6 +105,11 @@ pub const OSMEM: u32 = 0x6000_0000;
 /// The KWI path osloader records, `%ID%` standing for the model code.
 pub const DEFAULT_KWI_PATH: &str = "/HD14/EXE/%ID%";
 
+// The HC60 OSMEM table and getter reported in rsemu/rsemu#41 cover the
+// whole field between the KWI header and CONF. Warm resets preserve DRAM,
+// so leaving even unused bytes untouched can invalidate the checksum.
+const KWI_PATH_LEN: usize = 0x4b0 - 0x468;
+
 /// How far past `load_base` the ATAG list goes.
 const ATAG_OFFSET: u32 = 0x100;
 
@@ -420,14 +425,14 @@ fn plan(kwi: &Kwi, dram_end: u64, path: &str) -> Result<Vec<Piece>> {
         source: Source::Built(pairs),
     });
     let path = path.replace("%ID%", &kwi.model);
-    if path.len() > 24 {
+    if path.len() > KWI_PATH_LEN {
         return Err(Error::Config {
             at: CLASS_NAME.to_string(),
-            message: format!("kwi-path `{path}` is longer than the record's 24 bytes"),
+            message: format!("kwi-path `{path}` exceeds the {KWI_PATH_LEN}-byte field"),
         });
     }
     let mut field = path.into_bytes();
-    field.resize(24, 0);
+    field.resize(KWI_PATH_LEN, 0);
     let mut record = b"KWI ".to_vec();
     record.extend_from_slice(&word_sum(&field).to_le_bytes());
     record.extend_from_slice(&field);

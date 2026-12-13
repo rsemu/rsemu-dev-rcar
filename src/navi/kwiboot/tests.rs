@@ -139,6 +139,40 @@ fn a_reset_stages_it_again() {
 }
 
 #[test]
+fn warm_reset_replaces_the_whole_checksummed_kwi_path() {
+    let device = boot(b"HC60");
+    let space = space();
+    device.binding.lock().space = Some(Arc::clone(&space));
+    device.reset(ResetKind::Cold);
+    space
+        .write_bytes(0x6000_0480, &[0x55; 48], MemAttrs::DEFAULT)
+        .unwrap();
+    device.reset(ResetKind::Warm);
+    assert_eq!(device.last_error(), None);
+    let field = bytes(&space, 0x6000_0468, 72);
+    assert_eq!(word(&space, 0x6000_0464), word_sum(&field));
+    assert_eq!(&field[..14], b"/HD14/EXE/HC60");
+    assert!(field[14..].iter().all(|&b| b == 0));
+    assert_eq!(bytes(&space, 0x6000_04b0, 4), b"CONF");
+}
+
+#[test]
+fn the_kwi_path_must_fit_after_substituting_the_model() {
+    let image = fake::build(b"HC60");
+    let kwi = Kwi::parse(&image).unwrap();
+    let full = format!("{}/%ID%", "x".repeat(67));
+    let pieces = plan(&kwi, DEFAULT_DRAM_END, &full).unwrap();
+    let record = pieces.iter().find(|p| p.addr == 0x6000_0460).unwrap();
+    let Source::Built(bytes) = &record.source else {
+        panic!("the KWI record is built by the loader")
+    };
+    assert_eq!(bytes.len(), 80);
+    assert_eq!(&bytes[76..], b"HC60");
+    assert_eq!(&bytes[4..8], &word_sum(&bytes[8..]).to_le_bytes());
+    assert!(plan(&kwi, DEFAULT_DRAM_END, &format!("{full}x")).is_err());
+}
+
+#[test]
 fn the_stub_steps_aside_once_the_entry_is_fetched() {
     let device = boot(b"HC59");
     let stub = &device.stub;

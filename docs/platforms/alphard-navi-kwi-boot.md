@@ -276,7 +276,7 @@ SCAC security config, display setup); a mismatch shows up as a specific driver
 complaint, not a silent hang.
 
 **Option A — synthesize the handoff (no NOR needed for any model).** This is
-implemented: the `navi.kwiboot` device (`src/dev/navi/kwiboot.rs`), selected by
+implemented by the `navi.kwiboot` device (`src/navi/kwiboot.rs`), selected by
 giving the machine a KWI instead of a flash image:
 
 ```
@@ -319,7 +319,7 @@ the jump, and what `navi.kwiboot` writes:
 | `0x130`–`0x144` | `0, 0, 1/~1, 0/~0` | constant |
 | `0x150` | `ff 00 00 00 00 ff ff ff`, the version tag (`VC5910KA`) and its complement, `0xff` to `0x278`, `PMB_DATA` | tag from `pmb` +0x1f8 |
 | `0x400`–`0x42c` | six `0/~0` pairs | constant |
-| `0x460` | `KWI `, the 32-bit word sum of the next 24 bytes, the path `/HD14/EXE/HC59` NUL-padded to 24 | model code from the KWI header |
+| `0x460` | `KWI `, the 32-bit word sum of the next 72 bytes, the path `/HD14/EXE/HC59` NUL-padded to 72 | model code from the KWI header |
 | `0x4b0` | `CONF`, the word sum of the next three words, USRCONF's word sum, length and address, then 256 × `0xff` | `pmb` +0x1ec..0x1f8 |
 | `0x1000` | magic `0x0a375fe6` (a U-Boot literal), CRC-32 of bytes 8..len, len (`0x1c` + command line), `load_base`, `kernel_load`, `kernel_size`, `kernel_crc`, the command line | `pmb` |
 | `0x2010` | `OS L`, `0`, `1`, `0`, `0x55555555` | constant |
@@ -329,6 +329,20 @@ the jump, and what `navi.kwiboot` writes:
 Not reproduced: the recovery system's process table at `0x2040`–`0x3180`
 (it names `osloader`) and an error-log counter at `0x24e000`. Writing them
 made no difference.
+
+The [HC60 record table and checksum length reported in #41](https://github.com/rsemu/rsemu/issues/41#issuecomment-6567954581)
+place the end of the path field at `+0x4b0`, where `CONF` begins. A short
+path in cleared RAM gives the same checksum for 24 and 72 bytes. On a
+warm reset the remaining 48 bytes can contain old data, so the loader
+rewrites all 72 bytes on every reset.
+
+The 20-byte `CONF` record matches the
+[HC60 layout](https://github.com/rsemu/rsemu/issues/41#issuecomment-6517079251).
+The 256 bytes of padding follow the record and lie outside its checksum.
+`navi.kwiboot` copies the payload first, then writes the header, flags and
+descriptor before entering the kernel. The HC59 capture shows the final
+state at kernel entry. It does not identify which instruction first wrote
+each header or flag in the resident boot chain.
 
 **Record 4 (`+0x28`) says where USRCONF is.** The real chain leaves `1`, and
 the product kernel's `CONFMEM_init` then maps the NOR at physical `0x20000`
