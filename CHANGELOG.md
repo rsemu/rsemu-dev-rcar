@@ -10,6 +10,22 @@ rsemu 0.0.29. For the history of this code before 0.1.0, see
 [rsemu's changelog](https://github.com/rsemu/rsemu/blob/master/CHANGELOG.md).
 
 ## [Unreleased]
+## [0.2.4](https://github.com/rsemu/rsemu-dev-rcar/compare/v0.2.3...v0.2.4) - 2026-12-13
+
+### Added
+
+- *(machine)* register the family version with the catalog
+- *(dev-rcar)* make the SH mailbox interrupt level configurable
+- expose the crate version for snapshot metadata
+
+### Fixed
+
+- *(dev-navi)* rewrite the whole KWI path record on warm reset
+
+### Other
+
+- require rsemu-core 0.2.3 for versioned registration
+- *(machine)* record HC59 NOR acquisition and scope of the HC60 comparison
 ## [0.2.3](https://github.com/rsemu/rsemu-dev-rcar/compare/v0.2.2...v0.2.3) - 2026-12-13
 
 ### Other
