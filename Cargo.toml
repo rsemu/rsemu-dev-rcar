@@ -35,11 +35,11 @@ exclude = [
 
 [dependencies]
 rsemu-core = { version = "0.2.3", default-features = false }
-rsemu-bus = { version = "0.2", default-features = false }
+rsemu-bus = { version = "0.2", default-features = false, optional = true }
 rsemu-cpu-sh4a = { version = "0.2", default-features = false, optional = true }
 rsemu-cpu-arm = { version = "0.4", default-features = false, optional = true }
 rsemu-dev-platform = { version = "0.2", default-features = false, optional = true }
-rsemu-dev-storage = { version = "0.2", default-features = false }
+rsemu-dev-storage = { version = "0.2", default-features = false, optional = true }
 rsemu-dev-periph = { version = "0.2", default-features = false, optional = true }
 
 [features]
@@ -57,7 +57,7 @@ cpu-sh4a = ["rsemu-cpu-sh4a", "rsemu-cpu-sh4a/cpu-sh4a"]
 # link -- the ACK/NAK packet protocol the kernel uses to switch the SD slot's
 # supply, among much else. Learnt from the unit's own kernel image, read as
 # data. `no_std + alloc`, no dependencies beyond the UART link.
-dev-navi = ["rsemu-bus/bus-uart", "rsemu-bus/bus-spi"]
+dev-navi = ["dep:rsemu-bus", "rsemu-bus/bus-uart", "rsemu-bus/bus-spi"]
 
 # Renesas SH-4A/R-Car on-chip peripherals (src/dev/rcar), the blocks Renesas
 # carried from the SH-4A into R-Car with the same register map: `rcar.scif`, the
@@ -80,7 +80,7 @@ dev-navi = ["rsemu-bus/bus-uart", "rsemu-bus/bus-spi"]
 # Renesas SH7780 Hardware Manual (SCIF §25, TMU §22), the R-Car SCIF/HSCIF and
 # DU chapters, and a black-box trace of a real DU driver's register writes.
 # `no_std + alloc`, no `unsafe`, no dependencies.
-dev-rcar = ["rsemu-dev-storage/dev-sd-card", "rsemu-bus/bus-uart", "rsemu-bus/bus-spi", "rsemu-bus/bus-i2c", "rsemu-core/dev-medium"]
+dev-rcar = ["dep:rsemu-bus", "dep:rsemu-dev-storage", "rsemu-dev-storage/dev-sd-card", "rsemu-bus/bus-uart", "rsemu-bus/bus-spi", "rsemu-bus/bus-i2c", "rsemu-core/dev-medium"]
 
 # A PowerVR SGX stand-in (src/dev/sgx, `pvr.sgx`): the register block and
 # the GPU firmware's side of the host driver's start-up and command
@@ -101,7 +101,7 @@ machine-alphard-navi = ["rsemu-cpu-arm", "rsemu-cpu-arm/cpu-arm-aprofile-vfp", "
 
 # Pulls in `std`. Without it the crate is `no_std + alloc`, which CI builds on
 # every commit — the emulation core must never depend on `std` (ROADMAP.md §0).
-std = ["rsemu-bus/std", "rsemu-core/std", "rsemu-cpu-arm?/std", "rsemu-cpu-sh4a?/std", "rsemu-dev-periph?/std", "rsemu-dev-platform?/std", "rsemu-dev-storage/std"]
+std = ["rsemu-bus?/std", "rsemu-core/std", "rsemu-cpu-arm?/std", "rsemu-cpu-sh4a?/std", "rsemu-dev-periph?/std", "rsemu-dev-platform?/std", "rsemu-dev-storage?/std"]
 
 # The optional dependency on `rsemu-cpu-arm`, turned on by the features that need it.
 rsemu-cpu-arm = ["dep:rsemu-cpu-arm"]
