@@ -353,6 +353,25 @@ the `CONF` record describes, so `navi.kwiboot` writes `0`. The NOR's block on
 the HC59 unit is an older `HC02100B` copy of the same text; the KWI's has
 every key it has and a few more.
 
+## Comparing the HC60 mailbox interrupt
+
+The [HC60 report in #41](https://github.com/rsemu/rsemu/issues/41#issuecomment-6597038975)
+found that the SH cleared the mailbox at level 1, while at level 8 the
+ARM kept polling `0xfe700070`. To repeat that comparison, run once with
+the default level 8 and once with the override below.
+
+```
+rsemu run alphard-navi --media kwi=HD14/EXE/HC60/LOADING.KWI -p iccom-level=1
+```
+
+`rcar.shintc` uses mask bit 23 for this input and delivers SH event `0x6c0`.
+The mask controls whether the request reaches the core. The
+`iccom-level` parameter (1–15) sets the priority the core compares with
+`SR.IMASK`. At `IMASK = 1`, level 1 stays pending while level 8 can preempt
+if `SR.BL` is clear. The H1 priority register and bit field remain
+unverified. The model stores the guest's priority writes without decoding
+them, so neither setting establishes the priority used on a physical unit.
+
 ## Open items
 
 * **The PCRD digest** at `0x11800a` — whether anything checks it, and what
@@ -368,4 +387,8 @@ every key it has and a few more.
   Given the flash as well (`--media kwi=… --media flash=…`), the KWI-booted
   system reads the unit's data and runs on with no oops — the loader is then
   only taking the place of U-Boot and the recovery system. What a minimal
-  blank-unit `BANK4` would need to hold is still open.
+  blank-unit `BANK4` would need to hold is still open. This comparison
+  does not identify the first failing I2C address or the faulting PC.
+  The SD kernel's optional `klog_sd` tap uses HC59 addresses. The
+  [reported HC60 printk address](https://github.com/rsemu/rsemu/issues/41#issuecomment-6567954581)
+  differs, so do not rely on the HC59 tap to collect an HC60 trace.

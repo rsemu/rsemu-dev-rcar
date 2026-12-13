@@ -24,7 +24,7 @@
 //!
 //! | Input | Mask bit | Enable bit | `INTEVT` | Level |
 //! | --- | --- | --- | --- | --- |
-//! | `iccom` | 23 | — | `0x6c0` | 8 \[G\] |
+//! | `iccom` | 23 | — | `0x6c0` | `iccom-level`, default 8 \[G\] |
 //! | `tmu0` | 2 | 13 | `0x500` \[G\] | 14 \[G\] |
 //! | `tmu1` | 2 | 14 | `0x520` | 14 \[G\] |
 //! | `tmu2` | 2 | 15 \[G\] | `0x540` \[G\] | 14 \[G\] |
@@ -38,9 +38,9 @@
 //!
 //! The SH-4A firmware's own interrupt set-up, disassembled as data: the codes
 //! it installs handlers for (`0x6c0` for the mailbox, `0x520` for TMU2
-//! channel 1) and the mask and enable writes beside each. The levels are not
-//! decoded from its priority writes yet; they are chosen to sit between the
-//! mailbox and the tick.
+//! channel 1) and the mask and enable writes beside each. The controller
+//! does not decode the priority writes yet. `iccom-level` allows the HC60
+//! comparison from rsemu/rsemu#41 without changing the HC59 default.
 
 use ::core::fmt;
 use alloc::boxed::Box;
@@ -84,7 +84,8 @@ struct Line {
     mask: u32,
     enable: Option<u32>,
     intevt: u32,
-    level: u32,
+    /// The timers have fixed levels. The board supplies the mailbox level.
+    fixed_level: Option<u32>,
 }
 
 const LINES: [Line; 4] = [
@@ -93,28 +94,28 @@ const LINES: [Line; 4] = [
         mask: 23,
         enable: None,
         intevt: 0x6c0,
-        level: 8,
+        fixed_level: None,
     },
     Line {
         port: "tmu0",
         mask: 2,
         enable: Some(13),
         intevt: 0x500,
-        level: 14,
+        fixed_level: Some(14),
     },
     Line {
         port: "tmu1",
         mask: 2,
         enable: Some(14),
         intevt: 0x520,
-        level: 14,
+        fixed_level: Some(14),
     },
     Line {
         port: "tmu2",
         mask: 2,
         enable: Some(15),
         intevt: 0x540,
-        level: 14,
+        fixed_level: Some(14),
     },
 ];
 
@@ -157,7 +158,7 @@ impl State {
     }
 
     /// The request to hand the core, packed, or 0.
-    fn request(&self) -> u64 {
+    fn request(&self, iccom_level: u32) -> u64 {
         let (mask, enabled) = (self.mask(), self.enabled());
         LINES
             .iter()
@@ -167,21 +168,22 @@ impl State {
                     && mask >> l.mask & 1 == 0
                     && l.enable.is_none_or(|b| enabled >> b & 1 != 0)
             })
-            .map(|(_, l)| l)
-            .max_by_key(|l| (l.level, u32::MAX - l.intevt))
-            .map_or(0, |l| pack(l.level, l.intevt))
+            .map(|(_, l)| (l.fixed_level.unwrap_or(iccom_level), l.intevt))
+            .max_by_key(|&(level, code)| (level, u32::MAX - code))
+            .map_or(0, |(level, code)| pack(level, code))
     }
 }
 
 #[derive(Debug)]
 struct Shared {
+    iccom_level: u32,
     state: Mutex<State>,
     cell: Mutex<Option<Arc<AtomicU64>>>,
 }
 
 impl Shared {
     fn drive(&self) {
-        let request = self.state.lock().request();
+        let request = self.state.lock().request(self.iccom_level);
         if let Some(cell) = self.cell.lock().clone() {
             cell.store(request, Ordering::Release);
         }
@@ -282,7 +284,8 @@ impl ShIntc {
     ///
     /// # Errors
     ///
-    /// [`Error::Property`] for a missing `processor` or an unknown property.
+    /// [`Error::Property`] for a missing `processor`, an `iccom-level` outside
+    /// 1–15 or an unknown property.
     pub fn new(props: &Props) -> Result<ShIntc> {
         let mut r = props.reader();
         let processor = r
@@ -290,8 +293,10 @@ impl ShIntc {
             .ok_or_else(|| Error::Property(String::from("processor: required")))?
             .as_str()
             .to_string();
+        let iccom_level = r.or_range("iccom-level", 8u32, 1..=15)?;
         r.finish()?;
         let shared = Arc::new(Shared {
+            iccom_level,
             state: Mutex::with_rank(LockRank::DEVICE, State::default()),
             cell: Mutex::with_rank(LockRank::LEAF, None),
         });
@@ -326,12 +331,20 @@ pub static CLASS: DeviceClass = DeviceClass {
     name: CLASS_NAME,
     version: STATE_VERSION,
     summary: "the R-Car H1 SH-4A's interrupt controller: mask, per-source enables, level and INTEVT to the core",
-    properties: &[PropertySpec {
-        name: "processor",
-        kind: ValueKind::Link,
-        required: true,
-        summary: "the SH-4A instance it interrupts",
-    }],
+    properties: &[
+        PropertySpec {
+            name: "processor",
+            kind: ValueKind::Link,
+            required: true,
+            summary: "the SH-4A instance it interrupts",
+        },
+        PropertySpec {
+            name: "iccom-level",
+            kind: ValueKind::Uint,
+            required: false,
+            summary: "modelled SH mailbox priority (1–15, default 8)",
+        },
+    ],
     construct: |props| Ok(Box::new(ShIntc::new(props)?)),
 };
 
@@ -426,6 +439,7 @@ pub fn schema() -> crate::machine::validate::ClassSchema {
     use crate::machine::validate::{ClassSchema, PortDir, PropSchema};
     let mut schema = ClassSchema::new(CLASS_NAME)
         .prop(PropSchema::new("processor", ValueKind::Link))
+        .prop(PropSchema::new("iccom-level", ValueKind::Uint).range(1, 15))
         .region("")
         .region("masks")
         .region("enables");

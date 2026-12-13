@@ -331,7 +331,10 @@ machine "alphard-navi" {
   space shmem { width = 32, unassigned = unassigned }
   object sh "cpu.sh4a" { clock = cpuclk, space = shmem, held = true }
   object rtctl  "rcar.rtctl"  { processor = sh }
-  object shintc "rcar.shintc" { processor = sh }
+  # The H1 mailbox priority field is still unidentified. For the HC60
+  # comparison in rsemu/rsemu#41 use -p iccom-level=1.
+  param iccom-level = 8
+  object shintc "rcar.shintc" { processor = sh, iccom-level = iccom-level }
   object shfd05 "ram" { size = 64K }
   object shfd0d "ram" { size = 4K }
   object shfd10 "ram" { size = 4K }
