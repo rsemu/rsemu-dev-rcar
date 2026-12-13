@@ -79,7 +79,7 @@ pub mod machines;
 ///
 /// If another family already claimed one of the classes or migration steps.
 pub fn register(c: &mut crate::machine::Catalog) -> crate::core::Result<()> {
-    c.family("dev-rcar", |c| {
+    c.versioned_family("dev-rcar", crate::VERSION, |c| {
         c.add_classes(register_classes, bind, schemas())?;
         scif::migrations(c.migrations_mut())?;
         #[cfg(feature = "dev-sgx")]

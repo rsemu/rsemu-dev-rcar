@@ -1109,7 +1109,7 @@ impl Instance for Sgx {
 ///
 /// If another family already claimed one of the classes or migration steps.
 pub fn register(c: &mut crate::machine::Catalog) -> crate::core::Result<()> {
-    c.family("dev-sgx", |c| {
+    c.versioned_family("dev-sgx", crate::VERSION, |c| {
         c.add_classes(register_classes, bind, [schema()])?;
         migrations(c.migrations_mut())?;
         Ok(())
