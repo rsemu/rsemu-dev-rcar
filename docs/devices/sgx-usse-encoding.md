@@ -1,7 +1,7 @@
 # SGX543 USSE and PDS encodings: method and measurements
 
-This is the measurement record behind `src/dev/sgx/usse.rs` and
-`src/dev/sgx/pds.rs`. The section numbers (`§n`) are the ones those files
+This is the measurement record behind `src/sgx/usse.rs` and
+`src/sgx/pds.rs`. The section numbers (`§n`) are the ones those files
 cite. The first set of notes (`ENCODING.md`, `PDS_ENCODING.md`) was lost.
 §1–§7 below rebuild what `usse.rs` already said from those notes. §8–§12
 were measured again from scratch in November 2026 to decode the navi UI's
